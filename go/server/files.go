@@ -95,6 +95,9 @@ func remedy(err error) error {
 type heldTrees struct {
 	pkg, llama bool
 	speech     map[string]bool
+	// bins are the installed backend builds proved and held, which the
+	// locked config names.
+	bins []BackendBin
 }
 
 // holdFiles proves the package folder, every present backend folder and
@@ -146,6 +149,17 @@ func (s *Server) holdFiles(ctx context.Context, cfg Config) (func() error, heldT
 		case cfg.KokoroBackend.Family:
 			got.speech["kokoro-backend"] = true
 		}
+	}
+	for _, bin := range cfg.BackendBins {
+		h, _, err := s.files.LaunchRepairing(ctx, bin.Tree, log.Writer())
+		if err != nil {
+			// The key keeps "builtin"; the builtin backend is proved and
+			// held above.
+			log.Printf("lemonade: installed backend %s left out of this launch: %v", bin.Tree.Name, remedy(err))
+			continue
+		}
+		held = append(held, h)
+		got.bins = append(got.bins, bin)
 	}
 	models, err := speechModelTrees(cfg, cfg.StateDir)
 	if err != nil {

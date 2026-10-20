@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/openabstractions/abstraction-facade/go/programfiles"
 	"os"
 	"path/filepath"
 	"strings"
@@ -195,6 +196,11 @@ func checkPrivateConfigWith(configDir, modelsDir string, locked func(string) ([]
 	if previous, err := previousLockedConfig(modelsDir); err == nil && bytes.Equal(got, previous) {
 		return writePrivate(path, want)
 	}
+	// A lock from before a backend was installed or after it was removed
+	// differs only in `*_bin` values; the current lock replaces it.
+	if sameBesideBins(got, want) {
+		return writePrivate(path, want)
+	}
 	return ErrLockedConfig
 }
 
@@ -251,4 +257,69 @@ func writePrivate(path string, data []byte) error {
 		return err
 	}
 	return os.Rename(tmp.Name(), path)
+}
+
+// BackendBin is one locked config `*_bin` key that an installed backend's
+// program fills: Section and Key name the key, Program its absolute path,
+// and Tree the backend build each launch proves and holds before the key
+// names it.
+type BackendBin struct {
+	Section, Key, Program string
+	Tree                  programfiles.Tree
+}
+
+// LockedConfigWithBackends is locked with each bin's program in place of
+// "builtin" at its key. A key locked has no "builtin" for, or a program that
+// is not absolute, is refused; with no bins it is locked unchanged.
+func LockedConfigWithBackends(locked func(string) ([]byte, error), bins []BackendBin) func(string) ([]byte, error) {
+	if locked == nil {
+		locked = LockedConfig
+	}
+	if len(bins) == 0 {
+		return locked
+	}
+	return func(modelsDir string) ([]byte, error) {
+		data, err := locked(modelsDir)
+		if err != nil {
+			return nil, err
+		}
+		var cfg map[string]any
+		if err := json.Unmarshal(data, &cfg); err != nil {
+			return nil, fmt.Errorf("%w: %v", ErrLockedConfig, err)
+		}
+		for _, bin := range bins {
+			section, _ := cfg[bin.Section].(map[string]any)
+			if section == nil || section[bin.Key] != "builtin" || !filepath.IsAbs(bin.Program) {
+				return nil, fmt.Errorf("%w: backend %s.%s", ErrLockedConfig, bin.Section, bin.Key)
+			}
+			section[bin.Key] = bin.Program
+		}
+		return json.Marshal(cfg)
+	}
+}
+
+// sameBesideBins reports whether a, in the exact bytes the provider writes,
+// is b with other `*_bin` values in b's backend sections.
+func sameBesideBins(a, b []byte) bool {
+	var got, want map[string]any
+	if json.Unmarshal(a, &got) != nil || json.Unmarshal(b, &want) != nil {
+		return false
+	}
+	if canonical, err := json.Marshal(got); err != nil || !bytes.Equal(canonical, a) {
+		return false
+	}
+	for name, v := range want {
+		wantSection, ok := v.(map[string]any)
+		gotSection, same := got[name].(map[string]any)
+		if !ok || !same {
+			continue
+		}
+		for key, value := range wantSection {
+			if _, present := gotSection[key]; present && strings.HasSuffix(key, "_bin") {
+				gotSection[key] = value
+			}
+		}
+	}
+	out, err := json.Marshal(got)
+	return err == nil && bytes.Equal(out, b)
 }

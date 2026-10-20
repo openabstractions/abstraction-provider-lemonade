@@ -1,0 +1,44 @@
+{
+  "name": "lemonade-kokoros",
+  "version": "b17",
+  "publisher": "OpenAbstractions",
+  "serves": [
+    "abstraction.inference/speech@1"
+  ],
+  "binding": {
+    "kind": "http-inherited",
+    "reason": "Lemonade's server starts this backend and serves it over HTTP"
+  },
+  "builds": [
+    {
+      "os": "windows",
+      "arch": "x64",
+      "backend": "cpu",
+      "program": "koko.exe",
+      "files": [
+        {
+          "path": "koko.exe",
+          "size": 29207552,
+          "sha256": "72a0ea47b1e3f3137231608a8c1498904e5cde69ea122cee38c7aa5efff0ece8"
+        },
+        {
+          "path": "oa-tree.json",
+          "size": 53494,
+          "sha256": "654b0865f12430bc3654277836ff9fa5dada38c67363d1f3968f29f28ad1beb6"
+        }
+      ],
+      "archive": {
+        "name": "kokoros-windows-x86_64.tar.gz",
+        "size": 19202614,
+        "sha256": "df403e86f13b0f964a5a2d4b8ab4a1a6749c0613bb67e45825a4a8913b29c4ef",
+        "url": "https://github.com/lemonade-sdk/Kokoros/releases/download/b17/kokoros-windows-x86_64.tar.gz"
+      },
+      "review": "research/security-reviews/kokoros-b17-win.md"
+    }
+  ],
+  "parts": [],
+  "engine_ids": [
+    "kokoros"
+  ]
+}
+

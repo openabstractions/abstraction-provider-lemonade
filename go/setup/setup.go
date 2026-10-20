@@ -298,15 +298,18 @@ func bindingFor(root string, p server.Package, program string) server.Binding {
 // the engine's loopback port is private and may change on provider restart.
 // The returned server configuration reads the selection at each launch, so
 // the version Setup activates runs from the next launch on.
-func Resolve(selected Selection, providerProgram, root string) (provider.Config, error) {
+func Resolve(selected Selection, providerProgram, root string, backends InstalledBackends) (provider.Config, error) {
 	return resolve(selected, providerProgram, root, resolveSteps{
-		program: PackageProgramFor, verifyPackage: VerifyPackage, verifyBackend: verifyApprovedBackend, endpoint: bootstrap.Endpoint,
+		backends: backends, program: PackageProgramFor, verifyPackage: VerifyPackage, verifyBackend: verifyApprovedBackend, endpoint: bootstrap.Endpoint,
 	})
 }
 
 // resolveSteps are the installed-package and endpoint lookups Resolve makes; tests
 // replace them.
 type resolveSteps struct {
+	// backends are the installed backend builds lemonaded found at its
+	// start, which each launch binds.
+	backends      InstalledBackends
 	program       func(server.Package) (string, error)
 	verifyPackage func(server.Package) (string, error)
 	verifyBackend func(cacheDir string, p server.Package) error
@@ -384,7 +387,9 @@ func resolve(selected Selection, providerProgram, root string, steps resolveStep
 			// refuses an unstaged one before Lemonade starts, and each launch
 			// proves the speech folders it finds before a route opens.
 			Transcription: true, Speech: true,
-			Bind: func(ctx context.Context) (server.Binding, error) { return bindSelected(ctx, root, steps.program) },
+			Bind: func(ctx context.Context) (server.Binding, error) {
+				return bindSelected(ctx, root, steps.program, steps.backends)
+			},
 		},
 	}, nil
 }
@@ -415,7 +420,7 @@ func endpointKey(account, root string) (string, error) {
 
 // bindSelected reads the selection and names the package it binds. The
 // launch then proves and holds that package's files.
-func bindSelected(ctx context.Context, root string, program func(server.Package) (string, error)) (server.Binding, error) {
+func bindSelected(ctx context.Context, root string, program func(server.Package) (string, error), backends InstalledBackends) (server.Binding, error) {
 	selected, err := readSelection(ctx, SelectionPath(root))
 	if err != nil {
 		return server.Binding{}, err
@@ -425,5 +430,7 @@ func bindSelected(ctx context.Context, root string, program func(server.Package)
 	if err != nil {
 		return server.Binding{}, err
 	}
-	return bindingFor(root, p, path), nil
+	binding := bindingFor(root, p, path)
+	binding.BackendBins = backends.bins()
+	return binding, nil
 }

@@ -277,7 +277,7 @@ func TestSelectionResolvesEachKnownPackage(t *testing.T) {
 		if err := Save(SelectionPath(root), selectionFor(p, []string{ApprovedModel})); err != nil {
 			t.Fatal(err)
 		}
-		b, err := bindSelected(context.Background(), root, PackageProgramFor)
+		b, err := bindSelected(context.Background(), root, PackageProgramFor, InstalledBackends{})
 		if err != nil {
 			t.Fatal(err)
 		}

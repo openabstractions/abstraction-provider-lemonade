@@ -1,0 +1,203 @@
+{
+  "name": "lemonade-llama.cpp",
+  "version": "b10825",
+  "publisher": "OpenAbstractions",
+  "serves": [
+    "abstraction.inference/chat@1"
+  ],
+  "binding": {
+    "kind": "http-inherited",
+    "reason": "Lemonade's server starts this backend and serves it over HTTP"
+  },
+  "builds": [
+    {
+      "os": "windows",
+      "arch": "x64",
+      "backend": "vulkan",
+      "program": "llama-server.exe",
+      "files": [
+        {
+          "path": "LICENSE-LLVM-OpenMP",
+          "size": 19741,
+          "sha256": "fdad1758a9e1f9d5a81e18879b3406772115edc92c24bfa36b70c654f325e8e4"
+        },
+        {
+          "path": "ggml-base.dll",
+          "size": 796160,
+          "sha256": "40090a7e59b1e26f1e8c6483dd7b0d935a5dad7036c29347616d7c88bc7754e1"
+        },
+        {
+          "path": "ggml-cpu-alderlake.dll",
+          "size": 1230336,
+          "sha256": "45ede07bf41f84a15fcdf62e572259ce6051ca6512e2ff0701cd19ecc9c3897e"
+        },
+        {
+          "path": "ggml-cpu-cannonlake.dll",
+          "size": 1448448,
+          "sha256": "2afa5395a56476fd2defb1320715f5374da4f88222c98cdfc82b7860e881077d"
+        },
+        {
+          "path": "ggml-cpu-cascadelake.dll",
+          "size": 1434112,
+          "sha256": "8670dbb1ec128a8a14c0a505624c103ce00958bc8de3a141aea440d7f590bf01"
+        },
+        {
+          "path": "ggml-cpu-cooperlake.dll",
+          "size": 1434624,
+          "sha256": "300897211946ab72c2d55e1bf41ea86cc1b4313dc2aa4effc9efedc41b8e7ece"
+        },
+        {
+          "path": "ggml-cpu-haswell.dll",
+          "size": 1235968,
+          "sha256": "998bdb373f5c328122a83f559e806f3d87d9ac9175031e8fd98ec84efc4c6363"
+        },
+        {
+          "path": "ggml-cpu-icelake.dll",
+          "size": 1440768,
+          "sha256": "472972a1c0b4cb4574a4137e21fc1714cf37a18236bae06fa0e204fc9fbd33c4"
+        },
+        {
+          "path": "ggml-cpu-ivybridge.dll",
+          "size": 1127424,
+          "sha256": "01e1629b38f0521352f1867b3b78972b55f2914cfdb34eb1d694c5753f573950"
+        },
+        {
+          "path": "ggml-cpu-piledriver.dll",
+          "size": 1131520,
+          "sha256": "41aac7b7f6cdeff98b23fd6e3a8024c9de51139d19b2a91e26153d6b3c2b76ac"
+        },
+        {
+          "path": "ggml-cpu-sandybridge.dll",
+          "size": 1107968,
+          "sha256": "3772d31c15c4b1b4e948e649e7babcc03d7890b4deb945c4f4cb28cc3de8d644"
+        },
+        {
+          "path": "ggml-cpu-sapphirerapids.dll",
+          "size": 1711616,
+          "sha256": "deea88459bdbc6f1bc180306ea1e8551c7720bd0a4cdadc3847b690a89f01fc0"
+        },
+        {
+          "path": "ggml-cpu-skylakex.dll",
+          "size": 1441792,
+          "sha256": "d8d44d32c72b497e95bc3e02d35df799742821f42b02adc0a74ecade9aaf34f0"
+        },
+        {
+          "path": "ggml-cpu-sse42.dll",
+          "size": 932352,
+          "sha256": "f9e9a57219508df92f7b276e984f58e2dbedd83ee337d356618da3da6b3da7c9"
+        },
+        {
+          "path": "ggml-cpu-x64.dll",
+          "size": 924160,
+          "sha256": "3e05d0c094941d5678fcfa55152663abe375b3555f563e5779eeaac74b40ad48"
+        },
+        {
+          "path": "ggml-cpu-zen4.dll",
+          "size": 1441280,
+          "sha256": "f39567b48214d230a65f3534befd53d3c897359734c55bc151e619fbc4e4e329"
+        },
+        {
+          "path": "ggml-vulkan.dll",
+          "size": 55572992,
+          "sha256": "cb03e41776af38d0e28dbc3815a8eefbe4538be5661157aeb38a6b48cc65c540"
+        },
+        {
+          "path": "ggml.dll",
+          "size": 79872,
+          "sha256": "8f8173ea400583a20a74bd66ed4a940971c891a33b8f9b6384b33e95248c73f7"
+        },
+        {
+          "path": "libomp.dll",
+          "size": 768000,
+          "sha256": "a12116ba72d1d6820407cf30be23da04ce79d6bb8a71a5ee71759c5a1faa6f1c"
+        },
+        {
+          "path": "llama-common.dll",
+          "size": 7802880,
+          "sha256": "30232986786d21d8795c2c6afed58e022f9730a0ba33d952d97510686f199180"
+        },
+        {
+          "path": "llama-server-impl.dll",
+          "size": 8893952,
+          "sha256": "685165c39d202aa76aac5852d79ff970d5f96f8130943e3c7b3cb98f78e7faec"
+        },
+        {
+          "path": "llama-server.exe",
+          "size": 9216,
+          "sha256": "de24bae95807c16ae93afca2ffdd57a85a252d7bfa59c768d201422c6e8dd8f0"
+        },
+        {
+          "path": "llama.dll",
+          "size": 3143168,
+          "sha256": "46d129df4f270ee91ef49d95173548321d6ab3ab08d03452f8985de9a783e5b4"
+        },
+        {
+          "path": "mtmd.dll",
+          "size": 1771008,
+          "sha256": "e774481b5f4c874477e4958cff4d0ca2741dcd3078561c1b9e43ac6b067bceee"
+        }
+      ],
+      "runtime": {
+        "name": "Microsoft Visual C++ 2015-2026 Redistributable (x64)",
+        "version": "14.51.36231",
+        "folder": "Microsoft.VC145.CRT",
+        "files": [
+          {
+            "path": "msvcp140.dll",
+            "size": 643512,
+            "sha256": "7c26614e1d733892c2deac7e245ce115504b1d80592dd0a01b08e3e5a55f89ca"
+          },
+          {
+            "path": "vcruntime140.dll",
+            "size": 178616,
+            "sha256": "d1f4225df2cd877dbf130d5668a021dce3f94118455ff5ec952061c30afc9ce7"
+          },
+          {
+            "path": "vcruntime140_1.dll",
+            "size": 50112,
+            "sha256": "a7146c08f89fe5b04541ab507cdb59ff7b44534d4ba3c668a426c6450a03434e"
+          }
+        ]
+      },
+      "archive": {
+        "name": "llama-b10825-bin-win-vulkan-x64.zip",
+        "size": 35227898,
+        "sha256": "8907e5f3b74cb57d93fd94e187a87d85be24dc64e3b0ff2bc1b287da17b31446",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b10825/llama-b10825-bin-win-vulkan-x64.zip"
+      },
+      "excluded": [
+        "ggml-rpc-server.exe",
+        "ggml-rpc.dll",
+        "llama.exe",
+        "llama-batched-bench.exe",
+        "llama-batched-bench-impl.dll",
+        "llama-bench.exe",
+        "llama-bench-impl.dll",
+        "llama-cli.exe",
+        "llama-cli-impl.dll",
+        "llama-completion.exe",
+        "llama-completion-impl.dll",
+        "llama-fit-params.exe",
+        "llama-fit-params-impl.dll",
+        "llama-gemma3-cli.exe",
+        "llama-gguf-split.exe",
+        "llama-imatrix.exe",
+        "llama-llava-cli.exe",
+        "llama-minicpmv-cli.exe",
+        "llama-mtmd-cli.exe",
+        "llama-mtmd-debug.exe",
+        "llama-perplexity.exe",
+        "llama-perplexity-impl.dll",
+        "llama-quantize.exe",
+        "llama-quantize-impl.dll",
+        "llama-qwen2vl-cli.exe",
+        "llama-results.exe",
+        "llama-tokenize.exe",
+        "llama-tts.exe"
+      ],
+      "review": "research/security-reviews/llama.cpp-b10825-win-vulkan-x64.md"
+    }
+  ],
+  "parts": []
+}
+

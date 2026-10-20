@@ -1,0 +1,140 @@
+{
+  "name": "lemonade-whisper.cpp",
+  "version": "v1.8.4",
+  "publisher": "OpenAbstractions",
+  "serves": [
+    "abstraction.inference/transcription@1"
+  ],
+  "binding": {
+    "kind": "http-inherited",
+    "reason": "Lemonade's server starts this backend and serves it over HTTP"
+  },
+  "builds": [
+    {
+      "os": "windows",
+      "arch": "x64",
+      "backend": "vulkan",
+      "program": "whisper-server.exe",
+      "files": [
+        {
+          "path": "ggml-base.dll",
+          "size": 565760,
+          "sha256": "1a19ad3e3bf447bb26f2f841d31cdde3843d7cafccbd725692bdfa6a5a603277"
+        },
+        {
+          "path": "ggml-cpu.dll",
+          "size": 780288,
+          "sha256": "62e3a293a0a414c4858746ca5ba59d8964fd977b03e4e43935b762dd890a60a7"
+        },
+        {
+          "path": "ggml-vulkan.dll",
+          "size": 56746496,
+          "sha256": "dbd02a948f29a8b84bba1faba02ce0a6e2fa381ee6f84fee3224e7ccc94a95d5"
+        },
+        {
+          "path": "ggml.dll",
+          "size": 68608,
+          "sha256": "3db84e18be40be45028bb107a532f1a3a4e84110f1ac4ec023df90708717ea7b"
+        },
+        {
+          "path": "whisper-server.exe",
+          "size": 724992,
+          "sha256": "0e0fbe9714d234df2d3fdd6c5b22e4b4e25bc3a4978b1dc36f8ae88e9c35ce86"
+        },
+        {
+          "path": "whisper.dll",
+          "size": 1365504,
+          "sha256": "ac013ff4e3eebea4dc89fa86938416e58c2349c4606d1b8ec5f8284e23b63fd6"
+        }
+      ],
+      "archive": {
+        "name": "whisper-v1.8.4-windows-vulkan-x64.zip",
+        "size": 21203995,
+        "sha256": "e0d20a0f92e31b98adc0faf71172efc810b701e6391a9d858ca045bff26f77cd",
+        "url": "https://github.com/lemonade-sdk/whisper.cpp-rocm/releases/download/v1.8.4/whisper-v1.8.4-windows-vulkan-x64.zip"
+      },
+      "excluded": [
+        "SDL2.dll",
+        "bench.exe",
+        "command.exe",
+        "main.exe",
+        "stream.exe",
+        "test-vad-full.exe",
+        "test-vad.exe",
+        "wchess.exe",
+        "whisper-bench.exe",
+        "whisper-cli.exe",
+        "whisper-command.exe",
+        "whisper-lsp.exe",
+        "whisper-quantize.exe",
+        "whisper-stream.exe",
+        "whisper-talk-llama.exe",
+        "whisper-vad-speech-segments.exe"
+      ],
+      "review": "research/security-reviews/whisper.cpp-v1.8.4-win.md"
+    },
+    {
+      "os": "windows",
+      "arch": "x64",
+      "backend": "cpu",
+      "program": "whisper-server.exe",
+      "files": [
+        {
+          "path": "ggml-base.dll",
+          "size": 565760,
+          "sha256": "cc6a731e184b364564d7cf4d20c0b5f286bcd28920fc65fc5c31643642826c8b"
+        },
+        {
+          "path": "ggml-cpu.dll",
+          "size": 780288,
+          "sha256": "d422b7423699ea7b180def643540879b733f483c19a717daf559101f0e210592"
+        },
+        {
+          "path": "ggml.dll",
+          "size": 68608,
+          "sha256": "b147111990bfc0b3e7ac1d088cff79cb8754554dfb47f8bbe458261308b61cc3"
+        },
+        {
+          "path": "whisper-server.exe",
+          "size": 724992,
+          "sha256": "8d82cf24de6b2cbbcc9c72b1197d083f52bebc00f862dba66ec4086b871792ee"
+        },
+        {
+          "path": "whisper.dll",
+          "size": 1365504,
+          "sha256": "bafa127c60841ea085a42c151f13ecf934075ac4c358aead8ebf71a939a3b629"
+        }
+      ],
+      "archive": {
+        "name": "whisper-v1.8.4-windows-cpu-x64.zip",
+        "size": 4327767,
+        "sha256": "2f494218bce1ea61dfcd88c318c4747b44e497789c993f2e7f81feabe94dfd8d",
+        "url": "https://github.com/lemonade-sdk/whisper.cpp-rocm/releases/download/v1.8.4/whisper-v1.8.4-windows-cpu-x64.zip"
+      },
+      "excluded": [
+        "SDL2.dll",
+        "bench.exe",
+        "command.exe",
+        "main.exe",
+        "stream.exe",
+        "test-vad-full.exe",
+        "test-vad.exe",
+        "wchess.exe",
+        "whisper-bench.exe",
+        "whisper-cli.exe",
+        "whisper-command.exe",
+        "whisper-lsp.exe",
+        "whisper-quantize.exe",
+        "whisper-stream.exe",
+        "whisper-talk-llama.exe",
+        "whisper-vad-speech-segments.exe"
+      ],
+      "review": "research/security-reviews/whisper.cpp-v1.8.4-win.md"
+    }
+  ],
+  "parts": [],
+  "engine_ids": [
+    "whispercpp"
+  ]
+}
+

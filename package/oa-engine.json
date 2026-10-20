@@ -1,0 +1,79 @@
+{
+  "name": "lemonade-image",
+  "version": "v2026.39.1-oa.0.9.0",
+  "publisher": "OpenAbstractions",
+  "serves": [
+    "abstraction.inference/image@1",
+    "abstraction.inference/transcription@1",
+    "abstraction.inference/speech@1",
+    "abstraction.storage/content-reader@1",
+    "abstraction.storage/content-writer@1"
+  ],
+  "binding": {
+    "kind": "http-inherited",
+    "reason": "Lemonade serves HTTP and has no OA IPC receiver"
+  },
+  "builds": [
+    {
+      "os": "windows",
+      "arch": "x64",
+      "backend": "vulkan",
+      "program": "lemond.exe",
+      "files": [
+        {
+          "path": "LICENSE",
+          "size": 19411,
+          "sha256": "83f746cbc5a64bc4f93a0f20304d1a50403bdd6e7f5e7bf739854caf6d3018a4"
+        },
+        {
+          "path": "lemonade.exe",
+          "size": 3815424,
+          "sha256": "0808bd7b576acf1e2492a358cbc63c2b47f24cc9c98f906bf50ad1df0ef25d25"
+        },
+        {
+          "path": "lemond.exe",
+          "size": 8410624,
+          "sha256": "0c1477fa009590fa0621a156f5594e86804e6002cd96b2c25fdf3e80b7418f45"
+        },
+        {
+          "path": "resources/backend_versions.json",
+          "size": 8259,
+          "sha256": "fe33e078004117f0d5fda9be293e84b251d458052d06d25a008f7e92a97578ec"
+        },
+        {
+          "path": "resources/bench_scenarios.json",
+          "size": 26304,
+          "sha256": "1af1863e243ff7d7b63ea7563f17ef1d8b01b3896b43b23ccf068077789923f2"
+        },
+        {
+          "path": "resources/defaults.json",
+          "size": 3513,
+          "sha256": "173cd789895a678b536732bc4aa9464fc81df0d8aecefddb3b22c12a66f49cb9"
+        },
+        {
+          "path": "resources/server_models.json",
+          "size": 71218,
+          "sha256": "2bb32fa556f39b9f232910b4484a466c3511b93a5b612bf8ad43d6bb03e42924"
+        },
+        {
+          "path": "resources/toolDefinitions.json",
+          "size": 8289,
+          "sha256": "34ff4b9a43e502409719cc1cc9c04bc0de0a54c1cd65243c6841becb67591528"
+        },
+        {
+          "path": "resources/vllm_model_config.json",
+          "size": 1653,
+          "sha256": "6ff6683e5b1924a8730b4142ba00a66297da360126f68ec6bb1a9bb7d6138929"
+        }
+      ],
+      "archive": {
+        "name": "lemonade-embeddable-2026.39.1-oa-0.9.0-windows-x64.zip",
+        "size": 5370219,
+        "sha256": "87c17d68d73bc197c8716d3311d05495d81d9bd6b650d17c0f80a9a14e1fa77e",
+        "url": "https://github.com/openabstractions/redist/releases/download/v0.9.0/lemonade-embeddable-2026.39.1-oa-0.9.0-windows-x64.zip",
+        "source_commit": "6ce82052b69c5ffd9157ed102b739d180cdc24a5"
+      }
+    }
+  ],
+  "parts": []
+}

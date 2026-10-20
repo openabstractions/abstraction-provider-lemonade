@@ -92,6 +92,9 @@ type Config struct {
 	// LockedConfig returns the config.json bytes the launch compares; nil
 	// selects LockedConfig.
 	LockedConfig func(modelsDir string) ([]byte, error)
+	// BackendBins are installed backend builds each launch proves and holds
+	// before the locked config names their programs; Bind sets them.
+	BackendBins []BackendBin
 	// Bind, when set, names the package a launch runs. Start calls it at
 	// each launch and takes Program, ProgramSHA256, Package, the backends,
 	// CacheDir, ConfigDir, StateDir and LockedConfig from its Binding; the
@@ -195,6 +198,9 @@ type Binding struct {
 	ConfigDir      string
 	StateDir       string
 	LockedConfig   func(modelsDir string) ([]byte, error)
+	// BackendBins are the installed backend builds this launch proves,
+	// holds and names in the locked config.
+	BackendBins []BackendBin
 }
 
 // apply returns cfg with b's fields, checked as New checks a Config without
@@ -204,6 +210,7 @@ func (b Binding) apply(cfg Config) (Config, error) {
 	cfg.SDBackend, cfg.LlamaBackend = b.SDBackend, b.LlamaBackend
 	cfg.WhisperBackend, cfg.KokoroBackend = b.WhisperBackend, b.KokoroBackend
 	cfg.CacheDir, cfg.ConfigDir, cfg.StateDir, cfg.LockedConfig = b.CacheDir, b.ConfigDir, b.StateDir, b.LockedConfig
+	cfg.BackendBins = b.BackendBins
 	if !filepath.IsAbs(cfg.Program) || !filepath.IsAbs(cfg.CacheDir) || !filepath.IsAbs(cfg.ConfigDir) || !filepath.IsAbs(cfg.StateDir) {
 		return Config{}, fmt.Errorf("%w: binding folders", ErrConfiguration)
 	}
@@ -738,17 +745,28 @@ func (s *Server) Start(ctx context.Context) error {
 		s.mu.Unlock()
 		return fmt.Errorf("%w: temporary folder: %v", ErrConfiguration, err)
 	}
-	if err := errors.Join(checkCacheRoot(cfg.CacheDir), checkPrivateConfigWith(cfg.ConfigDir, cfg.ModelsDir, cfg.LockedConfig)); err != nil {
+	// The package and backend files stay held from here until the contained
+	// tree's exit is confirmed. The locked config names only the installed
+	// backends held now.
+	release, held, err := s.holdFiles(ctx, cfg)
+	if err != nil {
+		s.mu.Unlock()
+		return err
+	}
+	if err := errors.Join(checkCacheRoot(cfg.CacheDir), checkPrivateConfigWith(cfg.ConfigDir, cfg.ModelsDir, LockedConfigWithBackends(cfg.LockedConfig, held.bins))); err != nil {
+		release()
 		s.mu.Unlock()
 		return fmt.Errorf("%w: %w", ErrConfiguration, err)
 	}
 	if err := errors.Join(checkRegistry(cfg.ConfigDir), checkModels(cfg.ModelsDir, cfg.speechModels()...), checkDeclaredModels(cfg.ConfigDir, cfg.Models)); err != nil {
+		release()
 		s.mu.Unlock()
 		return fmt.Errorf("%w: %w", ErrConfiguration, err)
 	}
 	if cfg.ProgramSHA256 != "" {
 		file, err := os.Open(cfg.Program)
 		if err != nil {
+			release()
 			s.mu.Unlock()
 			return fmt.Errorf("%w: reviewed engine missing: %v", ErrConfiguration, err)
 		}
@@ -756,16 +774,10 @@ func (s *Server) Start(ctx context.Context) error {
 		_, copyErr := io.Copy(sum, file)
 		closeErr := file.Close()
 		if copyErr != nil || closeErr != nil || hex.EncodeToString(sum.Sum(nil)) != cfg.ProgramSHA256 {
+			release()
 			s.mu.Unlock()
 			return fmt.Errorf("%w: reviewed engine digest mismatch", ErrConfiguration)
 		}
-	}
-	// The package and backend files stay held from here until the contained
-	// tree's exit is confirmed (INF-F4).
-	release, held, err := s.holdFiles(ctx, cfg)
-	if err != nil {
-		s.mu.Unlock()
-		return err
 	}
 	keys, err := newLaunchKeys(rand.Reader)
 	if err != nil {

@@ -1,0 +1,1824 @@
+{
+ "files": [
+  {
+   "path": "espeak-ng-data/af_dict",
+   "sha256": "25729d3bf4c4a0f08da60aea9eb5a0cf352630f83fab1ab0c3955b7740da1776",
+   "size": 121473
+  },
+  {
+   "path": "espeak-ng-data/am_dict",
+   "sha256": "9954365860682c756c8c4459577d3aa0ab77ad0cba6798b746033ada5c3d4bea",
+   "size": 63878
+  },
+  {
+   "path": "espeak-ng-data/an_dict",
+   "sha256": "6cf38cedb6693aade49e5a5d27a3c92516a5335125bf85fcae58282e66fb82fd",
+   "size": 6691
+  },
+  {
+   "path": "espeak-ng-data/ar_dict",
+   "sha256": "72316426e797777fe4df9420935a3b6a79b37d7e3f3948537ba71cd7b21b2541",
+   "size": 478165
+  },
+  {
+   "path": "espeak-ng-data/as_dict",
+   "sha256": "0f9c9f7e98530db66aa6e988a2ee08e8a0f0a7e09693bcecfcb90b5cb67dff10",
+   "size": 5005
+  },
+  {
+   "path": "espeak-ng-data/az_dict",
+   "sha256": "e352b2dcf811662d79f4beaaa0c7750706cf669c0409fd815a9bd0244b1adfc7",
+   "size": 43773
+  },
+  {
+   "path": "espeak-ng-data/ba_dict",
+   "sha256": "246c8c655ceed43d9ff44a65de5f933f16255489d0b181b1a46a83e1fd5a0354",
+   "size": 2098
+  },
+  {
+   "path": "espeak-ng-data/be_dict",
+   "sha256": "232fb0debfc8fdca9b8f2494770ff23535f7f887bbebb0178abffc243490e798",
+   "size": 2652
+  },
+  {
+   "path": "espeak-ng-data/bg_dict",
+   "sha256": "8fa3adec8e18a3e695b2bbea1d4780182e17222d8b9f8da9908a237828f6b063",
+   "size": 87051
+  },
+  {
+   "path": "espeak-ng-data/bn_dict",
+   "sha256": "562a64ec5ea319622ec2286c103d4110222a1712129a3a9f07f2ea14a660038a",
+   "size": 89979
+  },
+  {
+   "path": "espeak-ng-data/bpy_dict",
+   "sha256": "6a752c17d300b09eaa6f0768050b62e94420cc2a7b2f1cd2c27f41217014330d",
+   "size": 5226
+  },
+  {
+   "path": "espeak-ng-data/bs_dict",
+   "sha256": "d5df564f511af082884719685db86ec4df23467cf012ce25e898540baf9de65b",
+   "size": 47068
+  },
+  {
+   "path": "espeak-ng-data/ca_dict",
+   "sha256": "59f0f94d03cb6341a1b952ff735d8f0d0cb10136a593462558db7cfc8ee5318d",
+   "size": 310331
+  },
+  {
+   "path": "espeak-ng-data/chr_dict",
+   "sha256": "8f9cf3c0b3524af053ffec7c246f2e4c5c431e1e1699f7a3962ec80bedad5ff2",
+   "size": 2859
+  },
+  {
+   "path": "espeak-ng-data/cmn_dict",
+   "sha256": "2a41ddab7213d0284a984def6b40c72cbc40b346d3220db08c6ae324f46d59aa",
+   "size": 1566347
+  },
+  {
+   "path": "espeak-ng-data/cs_dict",
+   "sha256": "61e649cdf0339e9e8248bdcdfa88b19c2cd129ef21e530adfe1860115420681d",
+   "size": 50455
+  },
+  {
+   "path": "espeak-ng-data/cv_dict",
+   "sha256": "8260837c8f18fbe5870905ebb2850dfd18e252150ad6c868b96d9d2c6398ea8a",
+   "size": 1344
+  },
+  {
+   "path": "espeak-ng-data/cy_dict",
+   "sha256": "31d74ccad218ab80b79566caeb8d21bcf0fe43326ed7c437fa736d39b85e603e",
+   "size": 43130
+  },
+  {
+   "path": "espeak-ng-data/da_dict",
+   "sha256": "fe0c21895b4844868612f9ea846bc6010e30b5dd1f4cb1567459d73d2792a8ac",
+   "size": 245287
+  },
+  {
+   "path": "espeak-ng-data/de_dict",
+   "sha256": "755d9cab00305b04c074141990ef0339191835de746dfa074936e194f3a5ad54",
+   "size": 69277
+  },
+  {
+   "path": "espeak-ng-data/el_dict",
+   "sha256": "5d9f759750131da777d2fd4f06aa602ed746d38f27b84dd9a2d4a550f2cd452e",
+   "size": 72841
+  },
+  {
+   "path": "espeak-ng-data/en_dict",
+   "sha256": "1053f74a34af38abb6fbd64b7838dacbc655a687c48ce1bb663d364a127b05de",
+   "size": 168204
+  },
+  {
+   "path": "espeak-ng-data/eo_dict",
+   "sha256": "849f061abddd5388bac112b32e6f7bf747e15e1b3ae53fe91079381effff4cc9",
+   "size": 4666
+  },
+  {
+   "path": "espeak-ng-data/es_dict",
+   "sha256": "e7c6347e407d5c14f283eeada18b86c6d560b03b62f53659473109bbff096757",
+   "size": 49285
+  },
+  {
+   "path": "espeak-ng-data/et_dict",
+   "sha256": "1a6734b4e6bc9de9a4c94cfb434873e0a7f4ae4ec89549b3137ae5491cf655da",
+   "size": 44263
+  },
+  {
+   "path": "espeak-ng-data/eu_dict",
+   "sha256": "762a6eff63552ef72cd88bf1e92dc5a823eb378d50cb85c7917e8c5bba079137",
+   "size": 48841
+  },
+  {
+   "path": "espeak-ng-data/fa_dict",
+   "sha256": "e3aa6e751a344da7924b0ed871e06a6afb053f6bfe87dfd7914ffa24e90cd03c",
+   "size": 292907
+  },
+  {
+   "path": "espeak-ng-data/fi_dict",
+   "sha256": "dda999437bd4b37a7f7400a2230aace1200a52906ab0b1ff3507d44ab19d64b1",
+   "size": 43928
+  },
+  {
+   "path": "espeak-ng-data/fr_dict",
+   "sha256": "e399ab924c4d10beef1fc310b30ea56e4ddfd8b4b64b8ed978e9c65394d49b2d",
+   "size": 63727
+  },
+  {
+   "path": "espeak-ng-data/ga_dict",
+   "sha256": "b2db03d21f7900b697d7dbb8bec855cd1117e9867f19884faf11c4df626659f5",
+   "size": 52673
+  },
+  {
+   "path": "espeak-ng-data/gd_dict",
+   "sha256": "e92b47dcf9a001363ffee1e62863faf264ff5f16e10cd9cf1f1e83ca89ca14aa",
+   "size": 49121
+  },
+  {
+   "path": "espeak-ng-data/gn_dict",
+   "sha256": "7640df272b192a68ba401294bf9197ab46d0b141da7a358ad1986e7f77e7f29a",
+   "size": 3248
+  },
+  {
+   "path": "espeak-ng-data/grc_dict",
+   "sha256": "488779493993d221b09e713e104a221ac1bb35765f826acc26d3d3c1aa3a35ed",
+   "size": 3433
+  },
+  {
+   "path": "espeak-ng-data/gu_dict",
+   "sha256": "cb1fbfb53bab2ec6d9e44cd9d12ccb9b80de49f274d772314389c477eef530fd",
+   "size": 82480
+  },
+  {
+   "path": "espeak-ng-data/hak_dict",
+   "sha256": "e3075c7d281f95a2ce2264c01edbd09e962cb3ed29400766c5d2116a08a185c8",
+   "size": 3335
+  },
+  {
+   "path": "espeak-ng-data/haw_dict",
+   "sha256": "2b4e77b61cadfc5ee622aa8b1d23941e36101d9bdbf8d809e0fa1b442d2c3f74",
+   "size": 2443
+  },
+  {
+   "path": "espeak-ng-data/he_dict",
+   "sha256": "f18c40ad0a761249d1ccd00210c038b3f63a948518219624c6f5baa19e9283c8",
+   "size": 10665
+  },
+  {
+   "path": "espeak-ng-data/hi_dict",
+   "sha256": "5a68c9532624e57ac845b26ce1e2e5034c4f6353bede46ecbe57e583ec8effd6",
+   "size": 92143
+  },
+  {
+   "path": "espeak-ng-data/hr_dict",
+   "sha256": "5f98fcf05f97335a5436a8a9643677da6f158f2a9ee1d41bdda1725b1bb3527e",
+   "size": 49388
+  },
+  {
+   "path": "espeak-ng-data/ht_dict",
+   "sha256": "d577219d15c29396db254aed958358456ec1501cdf62cb4ca5413752f2ee7cc1",
+   "size": 1803
+  },
+  {
+   "path": "espeak-ng-data/hu_dict",
+   "sha256": "f9e3a5174ce89c48caf93865bdce2a7d92fa3da09d4147668020542edbe87b87",
+   "size": 177886
+  },
+  {
+   "path": "espeak-ng-data/hy_dict",
+   "sha256": "8b808ad8f1d4cae32b3b785b96d1e27b3af28e32f4dddfed7c93e129d63b2587",
+   "size": 62263
+  },
+  {
+   "path": "espeak-ng-data/ia_dict",
+   "sha256": "1c665603a82beb81e0cef2878c9b44642ae6d519e301fbbd06326e03325febf3",
+   "size": 331275
+  },
+  {
+   "path": "espeak-ng-data/id_dict",
+   "sha256": "8fb3f23f80f71f023219cee7032223f3f6886cc5040eb4c8c507f79d1b84e98d",
+   "size": 43458
+  },
+  {
+   "path": "espeak-ng-data/intonations",
+   "sha256": "031a105bf6bb2ebcd73a2c579ccfb42469b27266db0078af65ae298fd3588b21",
+   "size": 2312
+  },
+  {
+   "path": "espeak-ng-data/io_dict",
+   "sha256": "0d9d6995fead1ccdd5512f7909ec8f9efc8ccc97f5c9d23ecae6b3ba77ffadbf",
+   "size": 2165
+  },
+  {
+   "path": "espeak-ng-data/is_dict",
+   "sha256": "8eeab5b1ca3f75362881fae3de3316fcaff281179a4c51fceb0098f11ead96e0",
+   "size": 44354
+  },
+  {
+   "path": "espeak-ng-data/it_dict",
+   "sha256": "7ce5b6b4e2ee251516708584267a413a3c02b2fa07cb527a2eb421fbbb3b12cf",
+   "size": 154408
+  },
+  {
+   "path": "espeak-ng-data/ja_dict",
+   "sha256": "34f849974661fe9b9ea9da1345f2bc78c784629186ac344ff0d0cd628652954d",
+   "size": 47652
+  },
+  {
+   "path": "espeak-ng-data/jbo_dict",
+   "sha256": "71298417de1e5fd07df275270a5d47ca8820cb8c9f5dc2156c070b7a3ae7999c",
+   "size": 2243
+  },
+  {
+   "path": "espeak-ng-data/ka_dict",
+   "sha256": "c8624947110a13bee72d4fc15b06026004df3f40c16c7b917d27e369ca122a32",
+   "size": 87775
+  },
+  {
+   "path": "espeak-ng-data/kk_dict",
+   "sha256": "88dc0106629a57d0aca5073afb11db1a044799185355088a7ad4331c836affd3",
+   "size": 1859
+  },
+  {
+   "path": "espeak-ng-data/kl_dict",
+   "sha256": "ec441964d7fbd4622bb628327903d5c6c999c95d539b2e061884decf95ac30e3",
+   "size": 2838
+  },
+  {
+   "path": "espeak-ng-data/kn_dict",
+   "sha256": "c51e0385937b407b36c02fd2c85dfecdc5cac411398ee8a74eca15b35617af64",
+   "size": 87828
+  },
+  {
+   "path": "espeak-ng-data/ko_dict",
+   "sha256": "93e8fb2972126a3d10185fe177955a81f2fe3a580995f3b8eb9357327d9a9d66",
+   "size": 47523
+  },
+  {
+   "path": "espeak-ng-data/kok_dict",
+   "sha256": "00adf88d3d8e5afe19559918f77761f8b99172c33e5aafca342682f0c1371ec6",
+   "size": 6394
+  },
+  {
+   "path": "espeak-ng-data/ku_dict",
+   "sha256": "65de1c5429e8d193775b36fcf169a60fbbb9964ef13a4a1bab7ff0ce855cad20",
+   "size": 2265
+  },
+  {
+   "path": "espeak-ng-data/ky_dict",
+   "sha256": "def4427fd4070673c073b892c7b229f8c3f17eb1df36bea2ec7188ddcfb4d0ea",
+   "size": 64977
+  },
+  {
+   "path": "espeak-ng-data/la_dict",
+   "sha256": "17818dd567936fde032404fbbd6177844b9f5fc5a915480f567272147936f917",
+   "size": 3806
+  },
+  {
+   "path": "espeak-ng-data/lang/aav/vi",
+   "sha256": "31e57d9d0b752dda459017bffaea744f0bce49a145df73906440bb54d1cdb33f",
+   "size": 119
+  },
+  {
+   "path": "espeak-ng-data/lang/aav/vi-VN-x-central",
+   "sha256": "d20cf9689a590a2b19615a7cc46d659b91d21d21f02ca08115e063678238323d",
+   "size": 152
+  },
+  {
+   "path": "espeak-ng-data/lang/aav/vi-VN-x-south",
+   "sha256": "e293b7dea466e63fa47c4b050ee5985b8f7b446717be1e41fe1156dd6bc28b91",
+   "size": 151
+  },
+  {
+   "path": "espeak-ng-data/lang/art/eo",
+   "sha256": "d1f3ccfdc712fa2b44d56e792e2ee8cb60d405f78dd7bbca838bfa1d11463e83",
+   "size": 45
+  },
+  {
+   "path": "espeak-ng-data/lang/art/ia",
+   "sha256": "4442652aa752de75ad14f90dd67ea6deaa5f91dc78b88aa9c45aae084130d00a",
+   "size": 31
+  },
+  {
+   "path": "espeak-ng-data/lang/art/io",
+   "sha256": "077aa834f2226a6b350d4131855fdad81110c51b8b2a7d334c4cdd99d3b503d7",
+   "size": 55
+  },
+  {
+   "path": "espeak-ng-data/lang/art/jbo",
+   "sha256": "a0b03a8b07c2644337542313b1cc5175ab152c4b096b47a7d5e99ae43c21f86c",
+   "size": 73
+  },
+  {
+   "path": "espeak-ng-data/lang/art/lfn",
+   "sha256": "394874fd9022e37cdc307c3386e81f1c0c133a8e9c5fdff74888b519f2c6d648",
+   "size": 135
+  },
+  {
+   "path": "espeak-ng-data/lang/art/piqd",
+   "sha256": "444881cbc08b04329125de73ab9aeed73f6245f66575582bcf4266b5b3eedc17",
+   "size": 61
+  },
+  {
+   "path": "espeak-ng-data/lang/art/py",
+   "sha256": "0c948b9e24cbabd6fdc42cec9aa6f9755bd37d82f947f4f8c5d1f42211597737",
+   "size": 147
+  },
+  {
+   "path": "espeak-ng-data/lang/art/qdb",
+   "sha256": "464968d51a0349a962c2287b35b09478700427e830bd91bee757eaecd4fe746e",
+   "size": 63
+  },
+  {
+   "path": "espeak-ng-data/lang/art/qya",
+   "sha256": "ed4fb04db62653345b43f094321c43a91a5a6b30e157732c2c71d7644d4cc0ff",
+   "size": 177
+  },
+  {
+   "path": "espeak-ng-data/lang/art/sjn",
+   "sha256": "8cab7a9226558d00b825b4f1e85a383cf8fbc5470e314ee874a1897524cbff27",
+   "size": 179
+  },
+  {
+   "path": "espeak-ng-data/lang/art/xex",
+   "sha256": "018cb758d27744f03611dd3f8a0e6c9985e917984bf6373633134bb5291e4d43",
+   "size": 113
+  },
+  {
+   "path": "espeak-ng-data/lang/azc/nci",
+   "sha256": "076f4e4b8cc6336b479b97fdb5c92184185172eede17d3dd4eeb0c47ae7bb06a",
+   "size": 120
+  },
+  {
+   "path": "espeak-ng-data/lang/bat/lt",
+   "sha256": "6905fc84d6313882d808dd005aaa113f043ca7caf50a8fb80424a2e7fdaac35b",
+   "size": 30
+  },
+  {
+   "path": "espeak-ng-data/lang/bat/ltg",
+   "sha256": "222d2721a703a2c5fe99e3b88797bc35d4bcd1f9c10cc24db5ea34af7dbf33c7",
+   "size": 324
+  },
+  {
+   "path": "espeak-ng-data/lang/bat/lv",
+   "sha256": "18d4deb351550f4147e843bccc45ca30217fcb6e02d68841e9d75ffc841595bc",
+   "size": 238
+  },
+  {
+   "path": "espeak-ng-data/lang/bnt/sw",
+   "sha256": "3a2208a799c43a57e076474dc476f4bb3ceca46e8785ea881f9db8ed6266ae02",
+   "size": 45
+  },
+  {
+   "path": "espeak-ng-data/lang/bnt/tn",
+   "sha256": "878abf11e530f70d8c8f31cbb76fa1382ec9932ee51db907970243d064cd2de6",
+   "size": 46
+  },
+  {
+   "path": "espeak-ng-data/lang/ccs/ka",
+   "sha256": "0f029cf14cc3349c1b01720b38fe3b3aeea6d4399a30ef9ab195a612ecf85a75",
+   "size": 127
+  },
+  {
+   "path": "espeak-ng-data/lang/cel/cy",
+   "sha256": "9b4b662aed927a286780e9328d6e94e99d8dff4d0719a3713ebcd461799bfada",
+   "size": 41
+  },
+  {
+   "path": "espeak-ng-data/lang/cel/ga",
+   "sha256": "3745dd4f60102c587deda1198a2b7020e32c4c38289fe71349c831cab5c0451d",
+   "size": 70
+  },
+  {
+   "path": "espeak-ng-data/lang/cel/gd",
+   "sha256": "62fd91f27e7afb478bb6e44abd62c0c419bf3c5f78c941122265a60e789828e6",
+   "size": 55
+  },
+  {
+   "path": "espeak-ng-data/lang/cus/om",
+   "sha256": "6cab65441ef815e874b351ea9c650f1f1cfdc0b42304f5572ed4210785fb217c",
+   "size": 43
+  },
+  {
+   "path": "espeak-ng-data/lang/dra/kn",
+   "sha256": "ad9908dff9b83f306f2f5e75309b658c3c91aef5992d8dd5667716ced925d367",
+   "size": 60
+  },
+  {
+   "path": "espeak-ng-data/lang/dra/ml",
+   "sha256": "3f790e0222305f7ccd7e030a58a7f5bcb38920f806c60ed28ac656b6dd6231f0",
+   "size": 62
+  },
+  {
+   "path": "espeak-ng-data/lang/dra/ta",
+   "sha256": "8971c9d46df811ffedc0514fe9c2ba9a89645e336f6a1a9d85b755da79f22914",
+   "size": 56
+  },
+  {
+   "path": "espeak-ng-data/lang/dra/te",
+   "sha256": "f1094f2c658e1eab3d18c29ed4db6de140f7a4d47d0eff4b8d1bc9065856ac61",
+   "size": 77
+  },
+  {
+   "path": "espeak-ng-data/lang/esx/kl",
+   "sha256": "ca218817610040f6c23ce7268121d2fb085d914bedc5f91c4b80d54a62e4fe00",
+   "size": 33
+  },
+  {
+   "path": "espeak-ng-data/lang/eu",
+   "sha256": "fabba5fb80554f6129f24b65e74fd3fdced2b75fb36e79d1f18b10e6dcd7ecfb",
+   "size": 59
+  },
+  {
+   "path": "espeak-ng-data/lang/gmq/da",
+   "sha256": "f04229840d6bccc364d4b8a73f892c2736ea7d8290ddfa399092063a81c2f15d",
+   "size": 47
+  },
+  {
+   "path": "espeak-ng-data/lang/gmq/fo",
+   "sha256": "90f9217578dc1f123883078f8776f40887450ef76833747539d856500c1d41f1",
+   "size": 108
+  },
+  {
+   "path": "espeak-ng-data/lang/gmq/is",
+   "sha256": "54bbbe303753a81ac5902a7028913f55c8d03113e66c808af2f00cf293ebda95",
+   "size": 29
+  },
+  {
+   "path": "espeak-ng-data/lang/gmq/nb",
+   "sha256": "cb85fe9565f15916bdc197dbf2d410e8edde63c5331819cda40c453e24267fa5",
+   "size": 94
+  },
+  {
+   "path": "espeak-ng-data/lang/gmq/sv",
+   "sha256": "24f294fbeb1e5e6517419a1262c27d4dfd9802857b651a2f151ac7f6e6b76008",
+   "size": 27
+  },
+  {
+   "path": "espeak-ng-data/lang/gmw/af",
+   "sha256": "aed3c34e4c883662de8138ea947e37ff7d91bcf173f21ff3dcfaeabe6193eccc",
+   "size": 131
+  },
+  {
+   "path": "espeak-ng-data/lang/gmw/de",
+   "sha256": "1aba3f87a3b33f3366808fbf92e2d94ab019accda1cb3982ce1507ae05591225",
+   "size": 45
+  },
+  {
+   "path": "espeak-ng-data/lang/gmw/en",
+   "sha256": "4c8f40ba654a18e2e5d7837f55db5df294eba3a731cd861d421ea52516c16677",
+   "size": 148
+  },
+  {
+   "path": "espeak-ng-data/lang/gmw/en-029",
+   "sha256": "d450cc687501aa1c68466958373f2b3acea7eb7b4be0c4f5d04b02ccaed72b95",
+   "size": 355
+  },
+  {
+   "path": "espeak-ng-data/lang/gmw/en-GB-scotland",
+   "sha256": "adbd70bed8594f2ed878121f49a4bd49a41a6564cd1102fc749f92c72c434617",
+   "size": 312
+  },
+  {
+   "path": "espeak-ng-data/lang/gmw/en-GB-x-gbclan",
+   "sha256": "3d3caf12aa3abeb3e13836dee250e98acff3cd7f08d252559332a6d91bf500c5",
+   "size": 252
+  },
+  {
+   "path": "espeak-ng-data/lang/gmw/en-GB-x-gbcwmd",
+   "sha256": "99136e9688eef0ba1ff874f366ee8dff7090e58bd424aa93d22ee2775f16b8c4",
+   "size": 200
+  },
+  {
+   "path": "espeak-ng-data/lang/gmw/en-GB-x-rp",
+   "sha256": "a305a95506b5deef64faf93428690ddfd14da5f3c3f6a23dd0353ccc563e538a",
+   "size": 264
+  },
+  {
+   "path": "espeak-ng-data/lang/gmw/en-Shaw",
+   "sha256": "11b887abe5b3fa11c2bb760fcf545bdbbd053666869f18c67e6ea9f10facec44",
+   "size": 124
+  },
+  {
+   "path": "espeak-ng-data/lang/gmw/en-US",
+   "sha256": "4c5f247313a4206d2d5b2b411b973a007b0617f0633add363a74717aba8d421c",
+   "size": 272
+  },
+  {
+   "path": "espeak-ng-data/lang/gmw/en-US-nyc",
+   "sha256": "62b13f9a239fee09b8ddc230a171ebdcd0cd2f14c4b198ebe0b6f9682ba2f372",
+   "size": 285
+  },
+  {
+   "path": "espeak-ng-data/lang/gmw/lb",
+   "sha256": "22b8797425deeb51b7095ce7cd3a2cd02e550fa31a0a5546034d6657309e520f",
+   "size": 33
+  },
+  {
+   "path": "espeak-ng-data/lang/gmw/nl",
+   "sha256": "2fce7bf75169eeca38a706dc3d2ad577668b8b5d518fac159a5bb6dc6679a40e",
+   "size": 25
+  },
+  {
+   "path": "espeak-ng-data/lang/grk/el",
+   "sha256": "cfd1ad809d452efc8b547ea26083b4f553491302d3c5ba01f69e74ed28cffa32",
+   "size": 25
+  },
+  {
+   "path": "espeak-ng-data/lang/grk/grc",
+   "sha256": "340a31e8103ca40e190fbb0805e817ee2fafe9e94e6510dc34876326bb810313",
+   "size": 105
+  },
+  {
+   "path": "espeak-ng-data/lang/inc/as",
+   "sha256": "4a9c0c764a96e52507cd8062f41b2e0964a865c6b2a8490bd834e8251e12ea3a",
+   "size": 46
+  },
+  {
+   "path": "espeak-ng-data/lang/inc/bn",
+   "sha256": "8f188ad807afdd0eb2cf700de97ce1200a4b665c126e80466672cf5e4ea7003a",
+   "size": 27
+  },
+  {
+   "path": "espeak-ng-data/lang/inc/bpy",
+   "sha256": "35bc46d6ef33516fb474bcec99f69eabd03e15a63b1ae19478a880c79f20ae92",
+   "size": 41
+  },
+  {
+   "path": "espeak-ng-data/lang/inc/gu",
+   "sha256": "b3f229972abf3b82714ddf2557f7aac8e60bf10a34fe126d06afa1d9fe114709",
+   "size": 46
+  },
+  {
+   "path": "espeak-ng-data/lang/inc/hi",
+   "sha256": "2ce608938b91d201f4b68a10cbe99653112ce76050af6d7eed9f341e0f2ea324",
+   "size": 25
+  },
+  {
+   "path": "espeak-ng-data/lang/inc/kok",
+   "sha256": "d168b37f3b1b2d83d69d0de8faad4d941c673a8271b607fc4e530d8735e2b783",
+   "size": 28
+  },
+  {
+   "path": "espeak-ng-data/lang/inc/mr",
+   "sha256": "b5b6228afcab2b6a4e416b6b84f80ae4b394a90a860afaebc907611bca88fc44",
+   "size": 45
+  },
+  {
+   "path": "espeak-ng-data/lang/inc/ne",
+   "sha256": "ad5f0d92ea6307f0172b8f7dbe84197f34d1f26d7da2de71c31def02214d7d45",
+   "size": 41
+  },
+  {
+   "path": "espeak-ng-data/lang/inc/or",
+   "sha256": "7b96bd92429e5754f36ec76276345aa54ddc7bcb92fc126627ea25c7789a9657",
+   "size": 43
+  },
+  {
+   "path": "espeak-ng-data/lang/inc/pa",
+   "sha256": "2d79a3b9506fea7461395f8a0dbb4aceb77008c789aac88b36fb7b42286f53ea",
+   "size": 27
+  },
+  {
+   "path": "espeak-ng-data/lang/inc/sd",
+   "sha256": "8f545e80b8e796a2d490b0bc222ec4574d98eb936347aee46b38e7c17870044e",
+   "size": 69
+  },
+  {
+   "path": "espeak-ng-data/lang/inc/si",
+   "sha256": "527a8a5a71bd8435dfe18b5f5361feb04a36a0823971ff914528b6e23c440ba2",
+   "size": 61
+  },
+  {
+   "path": "espeak-ng-data/lang/inc/ur",
+   "sha256": "88fad9be93c9b9f840118fa285585b818eafa6bdab3f46b6dd3133466813db34",
+   "size": 101
+  },
+  {
+   "path": "espeak-ng-data/lang/ine/hy",
+   "sha256": "67741880efb1877daae58c569a5d984c36a7d5bb3678f1bf0f6cabfd296acac6",
+   "size": 64
+  },
+  {
+   "path": "espeak-ng-data/lang/ine/hyw",
+   "sha256": "eab62ae8580067de16b060ce58837c232ff987bf22b73150035aee4250118788",
+   "size": 389
+  },
+  {
+   "path": "espeak-ng-data/lang/ine/sq",
+   "sha256": "2ddbdedbdce5a57deac27c91d4849ae1ea3071448eb08059b589cff412a4e2b4",
+   "size": 108
+  },
+  {
+   "path": "espeak-ng-data/lang/ira/fa",
+   "sha256": "8f95e11a3a22984a65773e5151a8c2ad16e5795bf0aca8e9e27099cf302d5b11",
+   "size": 94
+  },
+  {
+   "path": "espeak-ng-data/lang/ira/fa-Latn",
+   "sha256": "7179449c349baa1f2cbd171dc454bb4680697c9876cafea2bd014427cb02c4a0",
+   "size": 277
+  },
+  {
+   "path": "espeak-ng-data/lang/ira/ku",
+   "sha256": "6f80215df3fff57dbcb2ff8d20f5be83d12cb7b1859a42e75e10876b7c1c50be",
+   "size": 45
+  },
+  {
+   "path": "espeak-ng-data/lang/iro/chr",
+   "sha256": "03494729321b2478a32a3f27b942be682178a0f8885d215cc729327d523384b4",
+   "size": 596
+  },
+  {
+   "path": "espeak-ng-data/lang/itc/la",
+   "sha256": "c8ef8e3c5d42914e616deeaadef0d29ab21354054b9f13455c568731c020c758",
+   "size": 309
+  },
+  {
+   "path": "espeak-ng-data/lang/jpx/ja",
+   "sha256": "902313e46dadd6c1a2ac07f7bd65096b39ea91790d9f3f3d36c7817cc4148c37",
+   "size": 57
+  },
+  {
+   "path": "espeak-ng-data/lang/ko",
+   "sha256": "fa655e2cd240c18897f5d262d52c11140aa1be0a6eca1bc570cd43a0b6b08fd6",
+   "size": 56
+  },
+  {
+   "path": "espeak-ng-data/lang/map/haw",
+   "sha256": "58b5253793e221b667faa02a440b8c535a425e8706bb028d3d01004d31687f1e",
+   "size": 45
+  },
+  {
+   "path": "espeak-ng-data/lang/miz/mto",
+   "sha256": "ddd7cf9130d4fcee5c776b69cda58ebde4fd4e9140e08820de8a595de1ed3786",
+   "size": 191
+  },
+  {
+   "path": "espeak-ng-data/lang/myn/quc",
+   "sha256": "bfbfd3389b332080535bfcb221dd283dafbb5d75d8cdd2aec3b139036c5d4a3e",
+   "size": 216
+  },
+  {
+   "path": "espeak-ng-data/lang/poz/id",
+   "sha256": "17849da0c76441345e12c974fd4214e7eed5e06f03a7b4e3e7e474a7eff5511d",
+   "size": 141
+  },
+  {
+   "path": "espeak-ng-data/lang/poz/mi",
+   "sha256": "7f0578545224f0ef9085cf271a7d8463d62c781b715798c35b426be8315d4814",
+   "size": 388
+  },
+  {
+   "path": "espeak-ng-data/lang/poz/ms",
+   "sha256": "1a446560d64b55aab177b1182cfa021b3453fd9c38e096eb6b8c55e1d7e5d858",
+   "size": 444
+  },
+  {
+   "path": "espeak-ng-data/lang/qu",
+   "sha256": "1852cc3d15f47059bdc66b52cea5830977444b1c33ca123b063abc92c7b9ef2d",
+   "size": 93
+  },
+  {
+   "path": "espeak-ng-data/lang/roa/an",
+   "sha256": "d2917450c0872f81c8517fe8255919312607c5dba131a6b39da05ca16ab51c99",
+   "size": 29
+  },
+  {
+   "path": "espeak-ng-data/lang/roa/ca",
+   "sha256": "80faba480e527a39a62f67684241fca501cb70d42c9234e1fb5255c2f99f63da",
+   "size": 42
+  },
+  {
+   "path": "espeak-ng-data/lang/roa/ca-ba",
+   "sha256": "ad82692854dd1a465714d4e2249b39dfae17c8fab2991693614de3bff244b2e4",
+   "size": 87
+  },
+  {
+   "path": "espeak-ng-data/lang/roa/ca-nw",
+   "sha256": "5dbcd7c180699ea8b17c083f3a8ed0d5628e6844c9c2fd43b4b609b4bbbd6df9",
+   "size": 79
+  },
+  {
+   "path": "espeak-ng-data/lang/roa/ca-va",
+   "sha256": "7e74a89e576d889d3a1d2276640f4cf99b07dc6b4c23702dd1ca142266e9e905",
+   "size": 88
+  },
+  {
+   "path": "espeak-ng-data/lang/roa/es",
+   "sha256": "b0931c7b9a1751d35fe81ecdb4ccb26509a3c4d2cb107473546a7923bcf7f82e",
+   "size": 67
+  },
+  {
+   "path": "espeak-ng-data/lang/roa/es-419",
+   "sha256": "dba75fb77a1d10d78027e113946ee477ba5c159bc3e48f2563c55f399f7f85da",
+   "size": 178
+  },
+  {
+   "path": "espeak-ng-data/lang/roa/fr",
+   "sha256": "82d2d97d4f6a3f0b6610a45038a66863c2ec126a23f63de5b838e54f603dbfea",
+   "size": 85
+  },
+  {
+   "path": "espeak-ng-data/lang/roa/fr-BE",
+   "sha256": "d3364313003489642ee6e8858224468a5e2e3e2f1349fb3a78469e8a2b757736",
+   "size": 92
+  },
+  {
+   "path": "espeak-ng-data/lang/roa/fr-CH",
+   "sha256": "a6d097d11b35d72790859fceee73b271edc5e666f9a6aff44fb295f7f2d179ea",
+   "size": 92
+  },
+  {
+   "path": "espeak-ng-data/lang/roa/ht",
+   "sha256": "f6932759dee37d16bd145ba7d9ffa8e5aea23a5301688f08a9db91df1e6af3e4",
+   "size": 148
+  },
+  {
+   "path": "espeak-ng-data/lang/roa/it",
+   "sha256": "36f88c49bbe77221546f528f31632af1c29dcc265e945cd34f437ad85d99596c",
+   "size": 116
+  },
+  {
+   "path": "espeak-ng-data/lang/roa/pap",
+   "sha256": "72b99e396470dca48e3d8209e4a6d63ec5810b4d35c8ef337f21ed1c95f2b21e",
+   "size": 69
+  },
+  {
+   "path": "espeak-ng-data/lang/roa/pt",
+   "sha256": "adf95ea6b9a03598ee2b14031dece4258e2c248308fd4cafa5e27128f00b2906",
+   "size": 102
+  },
+  {
+   "path": "espeak-ng-data/lang/roa/pt-BR",
+   "sha256": "717d37d521c957c94458f0a6a71201f7146504515cb23a7f35dd6aa2328c57ee",
+   "size": 116
+  },
+  {
+   "path": "espeak-ng-data/lang/roa/ro",
+   "sha256": "38ddd5fe55ac26a394b07e5e489d5447c9cc1339f169a4d20e02a128200b7db2",
+   "size": 28
+  },
+  {
+   "path": "espeak-ng-data/lang/sai/gn",
+   "sha256": "8c93d8667ba0d3c136fde67963181831df8f3ee904b9306c9be378c31a08b6db",
+   "size": 51
+  },
+  {
+   "path": "espeak-ng-data/lang/sem/am",
+   "sha256": "a5961df1a2d354af70098e2d673aedd99b478d3b89b1a6c1eeaff293782304b9",
+   "size": 45
+  },
+  {
+   "path": "espeak-ng-data/lang/sem/ar",
+   "sha256": "def4545d979a0f0d1736a628e250e1f63a7a5ea34f75c91788114b19ee18bf8c",
+   "size": 55
+  },
+  {
+   "path": "espeak-ng-data/lang/sem/he",
+   "sha256": "2df2e987bacd13d4415fdf50c3427905cb01f1bf1185fcaf725fdd66bdf680c6",
+   "size": 44
+  },
+  {
+   "path": "espeak-ng-data/lang/sem/mt",
+   "sha256": "496296ce389c29ceee2b8d933c9e791d851b27892c35bad06198281b257f2723",
+   "size": 45
+  },
+  {
+   "path": "espeak-ng-data/lang/sem/ti",
+   "sha256": "23c50820cbd8da8362aedb8ec7ebaa325f1f63bb28a2c26977b2f65b38c65acb",
+   "size": 98
+  },
+  {
+   "path": "espeak-ng-data/lang/sit/cmn",
+   "sha256": "2eaf92aebd2bfe7ffba48c6b962d455634e588c7998d53cc28ff99c74caf87b3",
+   "size": 722
+  },
+  {
+   "path": "espeak-ng-data/lang/sit/cmn-Latn-pinyin",
+   "sha256": "59fa0a6c8e686ba8a3be3e781c618e18614995dab2f33c5f48649a0d37a5f57e",
+   "size": 172
+  },
+  {
+   "path": "espeak-ng-data/lang/sit/hak",
+   "sha256": "2dd7c084fe33efa622ad2ebd379420a1a282213ec6aa19df2ba5080d7dbb211a",
+   "size": 134
+  },
+  {
+   "path": "espeak-ng-data/lang/sit/my",
+   "sha256": "3f297de5e59eff4e41d10c353d3ffb939587cea5029357426b1e2db94c60a4e8",
+   "size": 59
+  },
+  {
+   "path": "espeak-ng-data/lang/sit/yue",
+   "sha256": "47213479f76beb013ab7b3f4857a6896b5f4951dbdbe5a445a59de5e2f0111ee",
+   "size": 207
+  },
+  {
+   "path": "espeak-ng-data/lang/sit/yue-Latn-jyutping",
+   "sha256": "9f5ad5cb72f71793d3b09fbb644dd42da63ef6b3f5692ae6c885d33f8c6befce",
+   "size": 226
+  },
+  {
+   "path": "espeak-ng-data/lang/tai/shn",
+   "sha256": "f112a80171e8a2169874c5251c3e06c3139252e5b4a55b6d61e7d9b7aceb26a7",
+   "size": 96
+  },
+  {
+   "path": "espeak-ng-data/lang/tai/th",
+   "sha256": "8ba042272bc08712d153effe24dc79d43ed2210419de5197d7efc28e078054d4",
+   "size": 40
+  },
+  {
+   "path": "espeak-ng-data/lang/trk/az",
+   "sha256": "6db2147bec3454b1bb34ee7dece8443a6b5569d49057bf320c45791d2e5e9df9",
+   "size": 49
+  },
+  {
+   "path": "espeak-ng-data/lang/trk/ba",
+   "sha256": "f545be1c13c0708d6826694c81118db99aa3e8df49f4ce92b25a64c2758f18cb",
+   "size": 27
+  },
+  {
+   "path": "espeak-ng-data/lang/trk/cv",
+   "sha256": "930f79f780ae64db8e2eeeda4eaaaa50ff85713cc375a245cb03a239abac4710",
+   "size": 43
+  },
+  {
+   "path": "espeak-ng-data/lang/trk/kaa",
+   "sha256": "7b96abd119abb75b9508ed669c79683c0caa0e15c4b8af1c0ca0ca56fceb8ba9",
+   "size": 29
+  },
+  {
+   "path": "espeak-ng-data/lang/trk/kk",
+   "sha256": "84b9b2216e2b04c3b7cdc49c4394e21d6051661a6a322ff2d39f31ea43901e33",
+   "size": 44
+  },
+  {
+   "path": "espeak-ng-data/lang/trk/ky",
+   "sha256": "03d2fcbbc8c5cee3856022afa42e12d42bad5296127276e96c6af03646a88f43",
+   "size": 47
+  },
+  {
+   "path": "espeak-ng-data/lang/trk/nog",
+   "sha256": "bd26483889170a2c7d028f22607dc847e0b1fb8163efa62d62452e0c8b513948",
+   "size": 42
+  },
+  {
+   "path": "espeak-ng-data/lang/trk/tk",
+   "sha256": "40769d5dfee3655a889e6b84f55fa65249340c371d8cf57faf010735bb6aa1c7",
+   "size": 27
+  },
+  {
+   "path": "espeak-ng-data/lang/trk/tr",
+   "sha256": "36bd1e17010cac84f66025876961aa224899bd9eae1275376c1058ead2154eca",
+   "size": 27
+  },
+  {
+   "path": "espeak-ng-data/lang/trk/tt",
+   "sha256": "5fcff56f4ca3f914072ecab6e74d0cf54c3ba775ffc3fdeff64ca1915dcb709b",
+   "size": 25
+  },
+  {
+   "path": "espeak-ng-data/lang/trk/ug",
+   "sha256": "d478c46d6468f3dd505984e3283d0938c7e0e80c83c61d5576b1fc3a40db874f",
+   "size": 26
+  },
+  {
+   "path": "espeak-ng-data/lang/trk/uz",
+   "sha256": "70ecb3db3a63dac585b421a55c10b98027113925491e6a0c6ea8af8098eb36f1",
+   "size": 43
+  },
+  {
+   "path": "espeak-ng-data/lang/urj/et",
+   "sha256": "c371ea195bfe24b8f538b396b3dbb55085585c18eeb7ddf0674c0f982abc0aa8",
+   "size": 247
+  },
+  {
+   "path": "espeak-ng-data/lang/urj/fi",
+   "sha256": "84b4ab79321d5d6c4d1d5b71f0a06b3a1494beca4ea018355ece1d5af8d909f8",
+   "size": 248
+  },
+  {
+   "path": "espeak-ng-data/lang/urj/hu",
+   "sha256": "d50359ab90fc214e68e8e63417c22f8ecf9ef3a55f06ce4e4d072c18c57f582c",
+   "size": 80
+  },
+  {
+   "path": "espeak-ng-data/lang/urj/smj",
+   "sha256": "e8a3aea0069ad94e4234c9fca2d963499f02ed57fd8f91c617bb6510db126aa0",
+   "size": 49
+  },
+  {
+   "path": "espeak-ng-data/lang/zle/be",
+   "sha256": "410fecaa1512e13b64c863e622d7544707ad9d295d67a1e99ff5f01b742ee3e8",
+   "size": 56
+  },
+  {
+   "path": "espeak-ng-data/lang/zle/ru",
+   "sha256": "52ae6ce6c5d9f9dec1010d205947e2280055adef24c8e7be3872c1f3e1370b59",
+   "size": 61
+  },
+  {
+   "path": "espeak-ng-data/lang/zle/ru-LV",
+   "sha256": "9673180503b7c0958ba8100021bbb437df73298b641c48d06d65454d44697291",
+   "size": 296
+  },
+  {
+   "path": "espeak-ng-data/lang/zle/ru-cl",
+   "sha256": "30e65b1a1b476daa92c7caa951fc169534cdf2a41cc2dbb77cdbba4ed4433119",
+   "size": 97
+  },
+  {
+   "path": "espeak-ng-data/lang/zle/uk",
+   "sha256": "3df213d58f5db989b83c1a60b0339970cb7ece4ef4900e16aa62be1df13c2485",
+   "size": 103
+  },
+  {
+   "path": "espeak-ng-data/lang/zls/bg",
+   "sha256": "cad466eb96be0a58fc5916efd1924ab23e62fc38e5b7a212821adcd997b2c700",
+   "size": 116
+  },
+  {
+   "path": "espeak-ng-data/lang/zls/bs",
+   "sha256": "f379b5768121a31641b74bdcadd432ccd4e2a87b0950dcf4c8fe86f7bd92522e",
+   "size": 244
+  },
+  {
+   "path": "espeak-ng-data/lang/zls/hr",
+   "sha256": "7ebc7fada16b8dae7dc1f572647c17f0ced0b77893431bf44da8495d8b7a3ba1",
+   "size": 277
+  },
+  {
+   "path": "espeak-ng-data/lang/zls/mk",
+   "sha256": "406625a35fb297854479f28d314014883996476227c591b9e8c02190f915e762",
+   "size": 30
+  },
+  {
+   "path": "espeak-ng-data/lang/zls/sl",
+   "sha256": "3718f03f9110760178dd8fc8a094360c0f011d5758ee7a2390789213bd8a04c5",
+   "size": 47
+  },
+  {
+   "path": "espeak-ng-data/lang/zls/sr",
+   "sha256": "b44c32b1063250de75817eec2861bbe54d8ad572db9fbb9a310a498e9ea89016",
+   "size": 263
+  },
+  {
+   "path": "espeak-ng-data/lang/zlw/cs",
+   "sha256": "dd65689ad470fd0513f641d4fc5294d5e29eb123dc85e76efb841353d7ca3853",
+   "size": 25
+  },
+  {
+   "path": "espeak-ng-data/lang/zlw/pl",
+   "sha256": "35b302bda7f74dda6374bae1a522b2ca18f87e12806abaff04108195e60d5945",
+   "size": 42
+  },
+  {
+   "path": "espeak-ng-data/lang/zlw/sk",
+   "sha256": "dc8fa3bbbd66f5af2b9c16153a7bc3152ab7ae51adc490caf6edb61354b7b174",
+   "size": 26
+  },
+  {
+   "path": "espeak-ng-data/lb_dict",
+   "sha256": "d819a062b9722334f187540d3530fac1de365cd200d4a466f5ecccd7e3c05772",
+   "size": 687931
+  },
+  {
+   "path": "espeak-ng-data/lfn_dict",
+   "sha256": "10281bc404f429165a330b800eb64674e37a135d1b4c689e57fb1d9e827d6924",
+   "size": 2793
+  },
+  {
+   "path": "espeak-ng-data/lt_dict",
+   "sha256": "68ef55aba9545d27ce73e7d4aca1c2fa51d2c3d3d626152fbc22bf5a90fbff11",
+   "size": 49890
+  },
+  {
+   "path": "espeak-ng-data/lv_dict",
+   "sha256": "3e246c76b7da924235ffb75925070865e669da2ce3e41e98395e99be1f8db9f7",
+   "size": 66337
+  },
+  {
+   "path": "espeak-ng-data/mi_dict",
+   "sha256": "401621fdf61da47d0513e80279134a3515ced898aaadd5205b82cced0f2df042",
+   "size": 1346
+  },
+  {
+   "path": "espeak-ng-data/mk_dict",
+   "sha256": "e4960ff4e74e1096ff1c3bccab62ce0429fa4faa725e546cd5d33e43f45225be",
+   "size": 63859
+  },
+  {
+   "path": "espeak-ng-data/ml_dict",
+   "sha256": "b12687557c38f9bcd17417854253ddde3781e3b0c16f9470d732205818e7cd38",
+   "size": 92345
+  },
+  {
+   "path": "espeak-ng-data/mr_dict",
+   "sha256": "f712a7525db108ef9769aee53fdd1cd141f0df372778924691b89623aa6fc22f",
+   "size": 87391
+  },
+  {
+   "path": "espeak-ng-data/ms_dict",
+   "sha256": "74b01897385ba1f018de44c0268048fa5be588bbbb702a900bb35c691a466707",
+   "size": 53541
+  },
+  {
+   "path": "espeak-ng-data/mt_dict",
+   "sha256": "1f76761bdfd481a984b15d07522df23c9444f4ac21ea9671917e08bbffa7f8d3",
+   "size": 4384
+  },
+  {
+   "path": "espeak-ng-data/mto_dict",
+   "sha256": "6d51cb6be959dba045d41d3d63ff662a7363e1287cce2c633b071295ce55d560",
+   "size": 3960
+  },
+  {
+   "path": "espeak-ng-data/my_dict",
+   "sha256": "216f9615246d34d70dced5519b349b61296fd51e7a83cc01620d39102dfdecc5",
+   "size": 95948
+  },
+  {
+   "path": "espeak-ng-data/nci_dict",
+   "sha256": "38c7201e7726c8d508f8f8611349cbc44fcc4684a0fee4db7285d83e808a5b69",
+   "size": 1534
+  },
+  {
+   "path": "espeak-ng-data/ne_dict",
+   "sha256": "43831c3f53ea6e939cac37b5ae5bd7a2ea8237aa46f0e7f2441ab772a3c51dba",
+   "size": 95377
+  },
+  {
+   "path": "espeak-ng-data/nl_dict",
+   "sha256": "f9f270a7b6204f322d9b7943460fe310fe7bc918dd5d4bc1acac8db28fa902d1",
+   "size": 65396
+  },
+  {
+   "path": "espeak-ng-data/no_dict",
+   "sha256": "43b828f8c1709e7abb23a0cc6416fb32e4814e3f1ff1db4baf2935bf7c77c9ff",
+   "size": 4178
+  },
+  {
+   "path": "espeak-ng-data/nog_dict",
+   "sha256": "8b921398a2f1907b43c07b96a72277d8d3d8545e385955eebae5f340aae33bd2",
+   "size": 3294
+  },
+  {
+   "path": "espeak-ng-data/om_dict",
+   "sha256": "3624e67ef8d9c20d894db0adccaccc61ee852977cb77d5fe5801e7b4a528fcf5",
+   "size": 2302
+  },
+  {
+   "path": "espeak-ng-data/or_dict",
+   "sha256": "e0dd737e9104da63a27d86cd464cf7764837625b1513169b8d28fca1bd3c8c3b",
+   "size": 89246
+  },
+  {
+   "path": "espeak-ng-data/pa_dict",
+   "sha256": "cee0e2a2bfb166e602ff84e185351a8ac311571ccdf46e1831c7a25245563c10",
+   "size": 79953
+  },
+  {
+   "path": "espeak-ng-data/pap_dict",
+   "sha256": "770039bbf4ea8c5a3ffddd98c4831ca02c9f39e1ff6b3de7729fa71a8f3bc0f1",
+   "size": 2128
+  },
+  {
+   "path": "espeak-ng-data/phondata",
+   "sha256": "a0b643b155cb6b12628d9e7865b57d9fca0d35844614f2594a5e009c80c80bb4",
+   "size": 554740
+  },
+  {
+   "path": "espeak-ng-data/phondata-manifest",
+   "sha256": "aef7909c68a1369de597b69b62742e3ec0efa7aaae25a6c304fc5e9812f118eb",
+   "size": 22855
+  },
+  {
+   "path": "espeak-ng-data/phonindex",
+   "sha256": "384e5fa6f714ba5356c58008249b78699c31c1ad044b243068d263fb806b7d73",
+   "size": 43316
+  },
+  {
+   "path": "espeak-ng-data/phontab",
+   "sha256": "1b40690667e1e9aa1ba5e5234773c799e7e72ea751426e5150423d53c3f24fa2",
+   "size": 58652
+  },
+  {
+   "path": "espeak-ng-data/piqd_dict",
+   "sha256": "33004a36210c33291aef8a838d477667eed7af52ff5093152891379b1774188d",
+   "size": 1710
+  },
+  {
+   "path": "espeak-ng-data/pl_dict",
+   "sha256": "4daed8b7fce7bad6c690a8f040f254b6de5d238eb87cf0188a46f6b8a7030933",
+   "size": 76620
+  },
+  {
+   "path": "espeak-ng-data/pt_dict",
+   "sha256": "94c689153e12e9c5e0ecbf60518a93ebb2ea0fbe805c63d97fa84c43331424e9",
+   "size": 76389
+  },
+  {
+   "path": "espeak-ng-data/py_dict",
+   "sha256": "2255348879547940e8b49e0ca1b80452748f142cb6e267e49cab0560c720129a",
+   "size": 2409
+  },
+  {
+   "path": "espeak-ng-data/qdb_dict",
+   "sha256": "c9b7f307ffe54f4aaf323290eca1c620572919035b0eb268e5c94f5d7a430058",
+   "size": 3028
+  },
+  {
+   "path": "espeak-ng-data/qu_dict",
+   "sha256": "2a35508b6d98457910847cbbacfcfdcde36fa79341cc4ab8cc3b03d9b403b597",
+   "size": 1919
+  },
+  {
+   "path": "espeak-ng-data/quc_dict",
+   "sha256": "458c1ca6dcfa288ea2584915d206c5127512501174d82655de2cf031378e6dfd",
+   "size": 1450
+  },
+  {
+   "path": "espeak-ng-data/qya_dict",
+   "sha256": "e56ae297ebac26ed6c77a9718812e087f0bd198241dac3c0d964f36510984783",
+   "size": 1939
+  },
+  {
+   "path": "espeak-ng-data/ro_dict",
+   "sha256": "b14f68866b0440c4b0d95fb7da3b7ffd3c59b693e8593d188474fabfc9a1117d",
+   "size": 68538
+  },
+  {
+   "path": "espeak-ng-data/ru_dict",
+   "sha256": "5fe35e079e1fc44feed6429acd8c12e4cd974ad43e96f1968018c4d92a6dddd6",
+   "size": 8538195
+  },
+  {
+   "path": "espeak-ng-data/sd_dict",
+   "sha256": "d655bc0323884376ee7c17c91f1b5864d13b6fde560b91f17cdf0744b93cc1ee",
+   "size": 59928
+  },
+  {
+   "path": "espeak-ng-data/shn_dict",
+   "sha256": "895dfcb9fb97e743f40b8d6e5f90d5d07060dab91594fdd0dff0ae65a9b61c8d",
+   "size": 88172
+  },
+  {
+   "path": "espeak-ng-data/si_dict",
+   "sha256": "a241437d4b64fd328ac4a3e786c9465c60488f6fa31cbba04153f628cdc61f27",
+   "size": 85384
+  },
+  {
+   "path": "espeak-ng-data/sjn_dict",
+   "sha256": "eb70510144230f6791574d86bae0918b4191b076dd66c555e6ae3d5637daadf7",
+   "size": 1783
+  },
+  {
+   "path": "espeak-ng-data/sk_dict",
+   "sha256": "58b9bc11c9a95d81e96966242367009f8d02ab7a3f8f4fd77e3581ed4159f0a8",
+   "size": 50002
+  },
+  {
+   "path": "espeak-ng-data/sl_dict",
+   "sha256": "9cb2bcbf616a5e7dd7ca769e7d222a48c613299ef1d76e44c08b002f8c22861a",
+   "size": 45047
+  },
+  {
+   "path": "espeak-ng-data/smj_dict",
+   "sha256": "815270ce38a59c192ef5aa8801119d9b3ed973d9e23dfa6da8d5d27ded5a9cd6",
+   "size": 35095
+  },
+  {
+   "path": "espeak-ng-data/sq_dict",
+   "sha256": "6b74bef94c3319407c27e44d944e765d036a88b30b4c17f30bbc182dbffcc4ce",
+   "size": 45003
+  },
+  {
+   "path": "espeak-ng-data/sr_dict",
+   "sha256": "770cae9c516e48af7896629faf4abefaf041e1fd4ae184011aad07b97196f613",
+   "size": 46832
+  },
+  {
+   "path": "espeak-ng-data/sv_dict",
+   "sha256": "565f058b14f1c89c6bfa44fc3700793886a39c7818f1037ad1f4961fa7517509",
+   "size": 47836
+  },
+  {
+   "path": "espeak-ng-data/sw_dict",
+   "sha256": "375fab2ccd0d669177ad406b20b0cdb5851a1e86f093672f24f72c29fec8a815",
+   "size": 47804
+  },
+  {
+   "path": "espeak-ng-data/ta_dict",
+   "sha256": "8f3d855c8d7a35ad0e2b22bc7c15a8830e5fc235492894e5db40458655076ecd",
+   "size": 209553
+  },
+  {
+   "path": "espeak-ng-data/te_dict",
+   "sha256": "640407c66a5bb975671243325de616c221f90bb2842d3a36278facb68c0772f8",
+   "size": 94837
+  },
+  {
+   "path": "espeak-ng-data/th_dict",
+   "sha256": "b5f0b90201530fb22f0607a49a8a1ed2250f9ec3bba9879cf7a361e3fa4d89dc",
+   "size": 2301
+  },
+  {
+   "path": "espeak-ng-data/ti_dict",
+   "sha256": "cd34f1889c3a56b2cc5a6b49c3a6fcf6c33c2fb25ea27fa9e28ba02b72fcdcca",
+   "size": 57920
+  },
+  {
+   "path": "espeak-ng-data/tk_dict",
+   "sha256": "b3cd4a246f014f0564ec9efae79731c0fe73ffe1cd1617359dd8d5344ee3f9c8",
+   "size": 20868
+  },
+  {
+   "path": "espeak-ng-data/tn_dict",
+   "sha256": "67f68dc336e7c65b946c95414cc8ae96cd10d241783bf857b3f990ac73221b2b",
+   "size": 3072
+  },
+  {
+   "path": "espeak-ng-data/tr_dict",
+   "sha256": "311b0557059f2dab5ee2faabb51361f5033368f0e2a54c4bdfe45e730674f26e",
+   "size": 46793
+  },
+  {
+   "path": "espeak-ng-data/tt_dict",
+   "sha256": "60d138d38330e44a78b4224cbea452bfca22bce6734c8ce3f640c0216ce14001",
+   "size": 2121
+  },
+  {
+   "path": "espeak-ng-data/ug_dict",
+   "sha256": "7c4567ffe6bd8d5224b6b3fd8fab65b1343254636e6228d738ae3a708428e8e7",
+   "size": 2070
+  },
+  {
+   "path": "espeak-ng-data/uk_dict",
+   "sha256": "a779bb0f51ce5cebb650a4e2282162fc8c44609210a2baa700f81f3e83e6e10c",
+   "size": 3492
+  },
+  {
+   "path": "espeak-ng-data/ur_dict",
+   "sha256": "c9b152fbfb134f6281de8565bd4f41aef006f57b278c03c557dd5feff6e0dbec",
+   "size": 133556
+  },
+  {
+   "path": "espeak-ng-data/uz_dict",
+   "sha256": "790d42ac417b26dd7b1bbfed4be72329c16ed1839dd75f55f7c962eb7bd5857a",
+   "size": 2540
+  },
+  {
+   "path": "espeak-ng-data/vi_dict",
+   "sha256": "4b1bdd2a5fbb79514ab71c77422966c1a59276a138241a3d2ee032e977b3b53e",
+   "size": 52608
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Alex",
+   "sha256": "f05d7e3edd87c58ad75792f6d8ae45a58e8db4496e24d9cab5b340e731f227a5",
+   "size": 138
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Alicia",
+   "sha256": "6d3f60ec866706e9d4ab7da2a79eedb8c11b50f63620f87e58317f316ea3d58e",
+   "size": 474
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Andrea",
+   "sha256": "85b374531055416d516ce4608945ca6bc499b30bcedebbe5329e7d0f9bfb52ce",
+   "size": 376
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Andy",
+   "sha256": "0e13ba1a940cd9df7e65358c36445c9740f3d75f1360c7f7c71ab9f74b45edca",
+   "size": 320
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Annie",
+   "sha256": "40f0f829c5c6e7abf4a02a21f128a572756d6f6693014c26d09a5c29ede5ec33",
+   "size": 315
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/AnxiousAndy",
+   "sha256": "7dfe126f517b76cc78269618dbee2c30d324bea9460b400938756ec93995eaf8",
+   "size": 361
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Demonic",
+   "sha256": "241b0e78362bd3208bb586b65bdf52330e1e8322f8f226c4790c4abeb47cfb09",
+   "size": 3858
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Denis",
+   "sha256": "a09fe9f7a4e478d2ba1e139c2995633e2b99de9abdaaa82307954599b0e3d6fd",
+   "size": 305
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Diogo",
+   "sha256": "a38823a5ad3f806c5a19b698f365e669e0dc0bde59041aaa458a4f0adf046b79",
+   "size": 401
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Gene",
+   "sha256": "06258dae680cde2122a4939dbd4f23ed4ea145b7475068bf7dd4d466090afd2a",
+   "size": 281
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Gene2",
+   "sha256": "bcdb3039296eea37398e4423dc9bb6849cda9c5c812b83702ebc49682c649f57",
+   "size": 283
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Henrique",
+   "sha256": "1b1d4ad95064cd5e044b75a4dd10195bc5657a40e6723e666bebd84010ac7d48",
+   "size": 403
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Hugo",
+   "sha256": "7751acd47904dbd48e88bbdf6104c40b3c6d1804139f27133694ebad5f549e4c",
+   "size": 400
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Jacky",
+   "sha256": "41884ed9b66160aeb5a0dc418370a59fe39ead0013d93e023e6d607ef01c1a6e",
+   "size": 267
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Lee",
+   "sha256": "a1584887cddb40c10e04992fb770025b52e66b70504656094f80975f1d6bbf6b",
+   "size": 338
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Marco",
+   "sha256": "04025677360c0270f094bbb6716b83c8284902f6da9b496bedbbf590963835fb",
+   "size": 467
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Mario",
+   "sha256": "a94ac65d132030df496e8aa364d5cde5f2eafa4b6b3ae361a2901d512c6029d8",
+   "size": 270
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Michael",
+   "sha256": "4409be23ef5fedf4c8bffbfaa8a802a342824d7e97f1d92938336a25f92f0ebe",
+   "size": 270
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Mike",
+   "sha256": "cf997cd6d935c621c0229eb88ba20cfee8b9825735a4dd026fbc64578738e035",
+   "size": 119
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Mr serious",
+   "sha256": "794abd78deb07ce9b03419d20f7744df4c0151d5abff7981217e9d0926a2f240",
+   "size": 3193
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Nguyen",
+   "sha256": "5c285bb3dcad0358a500210013d89228e9f762b20ec73c26ef83c99fbec1ccb5",
+   "size": 296
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Reed",
+   "sha256": "4f6f681b585ff1a19c35a17556a56849ba2660a426fa1d1b11370a5eeb2b3fae",
+   "size": 217
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/RicishayMax",
+   "sha256": "d3757712460f69f0ff25efba3031bc4faa30754361363aac11de10e3ac38016c",
+   "size": 249
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/RicishayMax2",
+   "sha256": "a40870db164aabea48c5136cec83dc393e6ed60f2d4ae57755ce2baf8a7de55a",
+   "size": 460
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/RicishayMax3",
+   "sha256": "d1b844288eec33ed1f7ae4d9370da42f4ca1fb75f6d7ed0de16b22681afa6429",
+   "size": 460
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Storm",
+   "sha256": "e817c7d1ce10de527ebc19c0835f580cb584c3ae7d36d30a4f414482602e7b89",
+   "size": 420
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/Tweaky",
+   "sha256": "c34d1c1d8b7922ceb886b95ad6ab534ca048f9c47e19698ec2aae5cf0c32cdbc",
+   "size": 3189
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/UniRobot",
+   "sha256": "23dba52c2d1cb332db6225304818d85488f110a668ddcdbfd7f0438afe37794b",
+   "size": 417
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/adam",
+   "sha256": "dc7b81749f22d78407f02e49c62f87333cf836a9c113a4b7f4bc7b7e5a0e3577",
+   "size": 81
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/anika",
+   "sha256": "4069fd9c60c0da6dd5697eab0aade0cd3bda5a1b03de2e002446686bf2c6d67e",
+   "size": 518
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/anikaRobot",
+   "sha256": "b523a94d19741b8227a56d29899a1196ac54f8541af4c5f449fed64d6558b3a2",
+   "size": 538
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/announcer",
+   "sha256": "2c51ea671637eb4319b497cc3b52d2dd50b9435d9aefb1aa6bfe706132691d1d",
+   "size": 317
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/antonio",
+   "sha256": "b8dd1e7fd3a2e4249c88bfc105768bc9dda54f5c0eb5a9f0ddafc121cc9847c9",
+   "size": 402
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/aunty",
+   "sha256": "0aede4d1ca614f32c348f3d728eab58322ccd016e8531234fdc3dfcf00e32bf1",
+   "size": 358
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/belinda",
+   "sha256": "d58e34bbc411ca2157e353b2687939e1f2f556659ab4b0f404354863a9e05d93",
+   "size": 360
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/benjamin",
+   "sha256": "ad50c434dba1835a768975929c0b91b70db5ff01656dfb67f18a7f98fde85415",
+   "size": 212
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/boris",
+   "sha256": "f23d0a6ee2eeb7e3340506d61d422b691fb04f4e98977ea15c1e0ee5715846d5",
+   "size": 224
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/caleb",
+   "sha256": "188733a381950e3853192ea3a632a83db68a471dce3a7c7abeec25ce055338b8",
+   "size": 62
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/croak",
+   "sha256": "71395725598cf8f298ea0179bb25c6e32552b90fe0922f5abf92d317a625ae63",
+   "size": 104
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/david",
+   "sha256": "cff34e8c3351723dd7766468d135de7d6dec8bb4360dba1396f363773a1542ca",
+   "size": 120
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/ed",
+   "sha256": "889dacbcb8fbc11e2272fb0fdb71f20bf67b71acf788e6928aff3c576e0e068f",
+   "size": 303
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/edward",
+   "sha256": "7bd975ce2fbc86a89a2edf6cf434a2c4214bf1e02195646412ab9972dd019849",
+   "size": 161
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/edward2",
+   "sha256": "27495a0fc63c19080489575be4d2fc978278d22fcc2431bdd25efddbc47c23b2",
+   "size": 162
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/f1",
+   "sha256": "e8658e639d5d80a8cf10ac7bbd90ebbae228b10ef9dd23fd807511ff374d5ddb",
+   "size": 342
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/f2",
+   "sha256": "292029035cab898631c827b1c8abfc09a413ac11fa9ab4b6fd1963332808496f",
+   "size": 378
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/f3",
+   "sha256": "c31c4bfe2560d9c52bb67a04a8cf472f5e335392f46561b5f8cc7a61b55031ef",
+   "size": 397
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/f4",
+   "sha256": "f074c4a5ffe80edf0a023fe277fab31aedeaf13efa5bf854966ba8507c264008",
+   "size": 368
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/f5",
+   "sha256": "17c268b21455ec88827318fa56630ae23c5186feafe02dc0a422562a0f0028be",
+   "size": 455
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/fast",
+   "sha256": "4ac7f315f25296918641ab5bfa0698c623ac0dc228a6bb92c7ab603307e4f5a4",
+   "size": 156
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/grandma",
+   "sha256": "24b134ba842eebab434912a58c4f536f1d988f82f0eb7b5d131d49d895ae8bc6",
+   "size": 279
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/grandpa",
+   "sha256": "0a0fe2611eb3cff84f0b2005336db898d9af465c17967802f28f9b85e805a8d0",
+   "size": 270
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/gustave",
+   "sha256": "9cd2c1fd8a7a87df6cd9cebaf5dd92372d5254131ac442eda81972ee410af225",
+   "size": 270
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/ian",
+   "sha256": "c0722c7954d3e6582e3f5b3f584140675ab060ac3c6cac5dd11a74592db5550a",
+   "size": 3168
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/iven",
+   "sha256": "67199b609d89d0316deedbfb393b663e16eb5b9238c9068df2c31b72af5de60a",
+   "size": 274
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/iven2",
+   "sha256": "692b33efd50225f78f51a09cba4377c4e5387aa5ee427945b93c57ef26302d4b",
+   "size": 293
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/iven3",
+   "sha256": "f440085e40462fcd90e2a84339f9959b43e4702fa88725085625bdcf51ef94e6",
+   "size": 275
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/iven4",
+   "sha256": "d59809b267e469c84e1382f5e0b9ef920443a589a0d0e471a0ada3d1118f3a62",
+   "size": 274
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/john",
+   "sha256": "bfbcc1cec33ef0581fdeb4955fbcd0d824a5d4be5493d731e4a2ef7f8f3ba670",
+   "size": 3186
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/kaukovalta",
+   "sha256": "b9f6016145835c3999bcd5872b8a53442729bd903591781ea3340746b3b4956b",
+   "size": 361
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/klatt",
+   "sha256": "1a5a86bdc2d7ba7759d0ab67930ec0076d545fe93dcf359ff85b8b04f070584e",
+   "size": 42
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/klatt2",
+   "sha256": "2a4b616dc604c748dd3265e1576ab958811af50116a65f80491ec19d1a04f334",
+   "size": 42
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/klatt3",
+   "sha256": "3a0199b248ea0193e87b29c3c8c0474f82333376a73cc380e34e38efe210eded",
+   "size": 43
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/klatt4",
+   "sha256": "7f9e47d901b7a168c04cf08469c1e8116193909ea65ad6072ee733d496047ee7",
+   "size": 43
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/klatt5",
+   "sha256": "88951b437c2eb6a10ecdb39143f3fcd0db623846fac2dc849fa5519f371355d1",
+   "size": 43
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/klatt6",
+   "sha256": "455cf45324d091cd8cf49265b781287b3c3945c416d59221610e7805932ce264",
+   "size": 43
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/linda",
+   "sha256": "4c0815491a9035cf8343fe459849b45ee723a55c356cb5b42a52906bf4ef1a7e",
+   "size": 370
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/m1",
+   "sha256": "304ab12d5fd3c6de619faeddee1760465066b1f70edfd349e0133339f8c2f7f8",
+   "size": 355
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/m2",
+   "sha256": "8fbece9bb2d91936e9bcae5fe9853396043231fafa512e15bc1b0075fcc299dd",
+   "size": 279
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/m3",
+   "sha256": "008f98961ab455025e654c0f6d931cc9216be4b9a1189af5b0e0ff67398d957e",
+   "size": 317
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/m4",
+   "sha256": "62779117a31bf844b204822d222f31d123dcbc1cdbc0723e8f3608ad2cb7a54b",
+   "size": 307
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/m5",
+   "sha256": "678f904b4330a7eda281bd1ddf432e5a9165de4a792ef0546663d3b8ac3a40a5",
+   "size": 277
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/m6",
+   "sha256": "cdf103d7d9356d82aebed6840df721d3ccef7d661f7678929dc5164f22d2a027",
+   "size": 201
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/m7",
+   "sha256": "2473b409cf6c18eecd775cee3e86d61fec2b476bf3363c77be0f9cf704941459",
+   "size": 271
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/m8",
+   "sha256": "72d0bfe8116c1ad6c16cd514246660a2b7eae12bff735dfbf3f944d09ee8c78d",
+   "size": 300
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/marcelo",
+   "sha256": "3fe6d274805b8106835844f0e332d97ed119a2888360dc41021b711e1f9dfafd",
+   "size": 268
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/max",
+   "sha256": "c88f70a60a19e76a6774dfbd7664be639b9aa8aa587c680834c305ffa434aaaf",
+   "size": 225
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/michel",
+   "sha256": "c0068ad9cb792dfb78aedbdff9c3cec68e5083736bae0c33bf19088186101087",
+   "size": 404
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/miguel",
+   "sha256": "aaab141c407c53bdf838de58a26d0a3c0a6dd296ed64e1f4f3886f37ff0c64f1",
+   "size": 404
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/mike2",
+   "sha256": "dc52774e52494f6333020153c2f9de886c2b624558102b6b41be36bc7eddb19f",
+   "size": 200
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/norbert",
+   "sha256": "35b9923e15caf36280542270282bd2392c6d86ef5db9a8be7be92ce2241a46cb",
+   "size": 3189
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/pablo",
+   "sha256": "fc37249532f394a9fc9e40b01ad5706578cb10f15e97ad4da0f93576fe85ea33",
+   "size": 3194
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/paul",
+   "sha256": "1bf460e0c5c4bbf8401edcb52a724d168d4a664be8a43f062bc40ec40f919041",
+   "size": 300
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/pedro",
+   "sha256": "75002856fa470fe4422bbd59e97f46ef50a20fca5db5b8197e167aec95b4d333",
+   "size": 375
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/quincy",
+   "sha256": "e9945bee7b4f3240221866f497bf2511a886ed7702d8389688a03c2ea120caf0",
+   "size": 354
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/rob",
+   "sha256": "fbfffcdb0afb2e3b70f886c02282feae22509d77fe6e7103daf907f7a356595d",
+   "size": 265
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/robert",
+   "sha256": "72604f85afe5bb52a5ce7e3427b196e1e3e426a14a64e2d93b6617e248a46417",
+   "size": 274
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/robosoft",
+   "sha256": "685bbf91488d58dd572477d5e963e3edd1c24ac75e12f9beaa233c498ae2b442",
+   "size": 477
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/robosoft2",
+   "sha256": "629b034c18aebfdc025e63ccba466f7bbae6812db03888f607ffab9a90f6bcd9",
+   "size": 480
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/robosoft3",
+   "sha256": "1ce8239a0f736e3bab93ff44b99c3a49fd74601ed078b885f06fb6acf847e5b9",
+   "size": 481
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/robosoft4",
+   "sha256": "f4ba26c9648258fc88cf37639d5d680bc4df273e0ae4e7c37ab5583acc2d60b9",
+   "size": 472
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/robosoft5",
+   "sha256": "ff0872cc2a85310ba4f640bee031622f4c363c7a510f85923809dc86dc0f1c2f",
+   "size": 470
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/robosoft6",
+   "sha256": "425b6e876412d8d9b5b8b53ed0de139241e19ca554c573e9fff0dd431f3eb104",
+   "size": 302
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/robosoft7",
+   "sha256": "234509fdb5fb561676d89584e06222b494b562e8d7072b67c0cdaedaeac138fa",
+   "size": 435
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/robosoft8",
+   "sha256": "a636ab50421fc9599ed6c02509cfb3a37a1add8c1f1c77973f2b75807a6bde22",
+   "size": 259
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/sandro",
+   "sha256": "288f6eaa44d37f01ecf34ac76e907593903413117fc375439e7bd459af813dfe",
+   "size": 555
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/shelby",
+   "sha256": "397d2ab5dda5d8b31d265e39ceebb0eaf336e1649c38d8b4784ae526be4452b9",
+   "size": 297
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/steph",
+   "sha256": "ed137a270cd440b00bc0b3c9a253b8305af2cd5c1f7666d3525d81b719147cc9",
+   "size": 385
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/steph2",
+   "sha256": "dd9bb9175271cc4e865e3851e23968a618cb39939b56fe8d3d0c3a9e8e922f9b",
+   "size": 388
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/steph3",
+   "sha256": "9dc5913636892aa14923a3322681d2f526c1f37e436eee1cb9aa85efbabd964f",
+   "size": 399
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/travis",
+   "sha256": "7d5a34be05778ee850d97b0491a62db7683c058d660ff2afc71c08c87360f30d",
+   "size": 383
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/victor",
+   "sha256": "5523973ef94e1d4c1a47bb3888ea7095d3b5b259866dd99b92269e620216eaa3",
+   "size": 268
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/whisper",
+   "sha256": "d38cb7721410570db4f5dbe93ab9de98cea1d1881331b37d9210f28692220cf7",
+   "size": 199
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/whisperf",
+   "sha256": "574a206a0294edd8dc6a914c9ebd25d0768dfe1021993b42c8d6053f59234b14",
+   "size": 416
+  },
+  {
+   "path": "espeak-ng-data/voices/!v/zac",
+   "sha256": "edaf508b2cfbfd6088a163dcc78d5f6a26850a7d39a5a0e5128b09526f56b6db",
+   "size": 275
+  },
+  {
+   "path": "espeak-ng-data/yue_dict",
+   "sha256": "1d26afa203034698772107abfff1b53acbee30434700a4d2b75dee98951588f8",
+   "size": 563571
+  }
+ ]
+}

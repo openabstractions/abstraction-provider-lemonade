@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"syscall"
@@ -47,15 +48,16 @@ func main() {
 }
 
 func runCommand(args []string) error {
+	ctx := context.Background()
 	args, roots, err := readRootOptions(args)
 	if err != nil {
 		return err
 	}
 	if len(args) == 0 {
-		return serveInstalled("", roots)
+		return serveInstalled(ctx, "", roots)
 	}
 	if len(args) == 3 && args[0] == "serve" && args[1] == "--endpoint" {
-		return serveInstalled(args[2], roots)
+		return serveInstalled(ctx, args[2], roots)
 	}
 	words := setup.SetupCLIWords()
 	var action func() error
@@ -68,7 +70,7 @@ func runCommand(args []string) error {
 	case len(args) > 1 && args[0] == words.Package && args[1] == words.Retire:
 		// Retirement refuses before it opens Setup state, so its root
 		// options are checked and never applied.
-		return packageCommand(context.Background(), "", args[1:], os.Stdout, os.Stderr)
+		return packageCommand(ctx, "", args[1:], os.Stdout, os.Stderr)
 	case args[0] == words.Package || args[0] == words.Model:
 		action = func() error {
 			root, err := providerRoot()
@@ -76,9 +78,9 @@ func runCommand(args []string) error {
 				return err
 			}
 			if args[0] == words.Package {
-				return packageCommand(context.Background(), root, args[1:], os.Stdout, os.Stderr)
+				return packageCommand(ctx, root, args[1:], os.Stdout, os.Stderr)
 			}
-			return modelCommand(context.Background(), root, args[1:], os.Stdout, os.Stderr)
+			return modelCommand(ctx, root, args[1:], os.Stdout, os.Stderr)
 		}
 	case len(args) == 2 && args[0] == "engine" && args[1] == "unlock":
 		action = func() error { return unlockEngine(os.Stdout) }
@@ -493,7 +495,7 @@ func writeVerifiedSetup(out io.Writer) error {
 	return json.NewEncoder(out).Encode(setup.VerificationReply{Version: 1, Verified: verified})
 }
 
-func serveInstalled(endpoint string, roots rootOptions) error {
+func serveInstalled(ctx context.Context, endpoint string, roots rootOptions) error {
 	if err := checkServeEndpoint(roots["--state"], endpoint); err != nil {
 		return err
 	}
@@ -505,6 +507,7 @@ func serveInstalled(endpoint string, roots rootOptions) error {
 	if err != nil {
 		return err
 	}
+	backends := recordInstalledBackends(ctx, root)
 	selected, err := setup.Read(setup.SelectionPath(root))
 	if err != nil {
 		return fmt.Errorf("choose Lemonade and a model in Abstraction Panel: %w", err)
@@ -513,7 +516,7 @@ func serveInstalled(endpoint string, roots rootOptions) error {
 	if err != nil {
 		return err
 	}
-	cfg, err := setup.Resolve(selected, self, root)
+	cfg, err := setup.Resolve(selected, self, root, backends)
 	if err != nil {
 		return err
 	}
@@ -525,6 +528,18 @@ func serveInstalled(endpoint string, roots rootOptions) error {
 		cfg.Endpoint = bound
 	}
 	return serveProvider(cfg, root, leaseEndpoint)
+}
+
+// recordInstalledBackends finds each backend package the engine installer
+// placed, for each launch to prove and hold, and logs why any other is left
+// out.
+func recordInstalledBackends(ctx context.Context, root string) setup.InstalledBackends {
+	backends, problems := setup.RecordInstalledBackends(ctx, root, runtime.GOOS, runtime.GOARCH)
+	for _, problem := range problems {
+		//unchecked: a log line on stderr; the backend stays unavailable with this reason
+		fmt.Fprintf(os.Stderr, "lemonaded: installed backends: %v\n", problem)
+	}
+	return backends
 }
 
 // checkServeEndpoint refuses serve --endpoint with --state: an isolated
