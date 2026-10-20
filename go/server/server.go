@@ -102,10 +102,6 @@ type Config struct {
 	// proved and holds, and the next launch runs the binding Bind names then.
 	Bind func(ctx context.Context) (Binding, error)
 
-	// MaxImageBytes bounds each edit input image, as inference's
-	// Config.MaxImageBytes does; zero selects inference.DefaultMaxImageBytes.
-	MaxImageBytes int64
-
 	// Transcription and Speech serve the audio profiles: the whisper.cpp
 	// and Kokoros backends under <CacheDir>/bin, their models in ModelsDir
 	// and the two audio routes (research/security-reviews/whisper.cpp-v1.8.4-win.md,

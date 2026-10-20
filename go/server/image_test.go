@@ -18,6 +18,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/openabstractions/abstraction-identity/listen"
 )
 
 // pngHeader is a PNG signature and IHDR chunk naming width × height; the
@@ -262,14 +264,16 @@ func TestImageRouteRefusesModelsOtherThanTheImageModels(t *testing.T) {
 	refused("/api/v1/images/edits", contentType, string(body))
 }
 
-// The body bound follows the configured MaxImageBytes: two images and the
-// text fields.
-func TestImageBodyLimitFollowsMaxImageBytes(t *testing.T) {
-	if got := (&Server{}).imageBodyLimit(); got != 2*(20<<20)+1<<20 {
+// The body bound is the caller's share, which an edit's image and mask fit
+// together, and the text fields.
+func TestImageBodyLimitFollowsTheShare(t *testing.T) {
+	if got := (&Server{}).imageBodyLimit(); got != listen.NewRequestTable().CallerShareBytes()+1<<20 {
 		t.Fatalf("default limit %d", got)
 	}
-	s := &Server{base: "http://127.0.0.1:41234", requests: make(chan struct{}, 1), cfg: Config{MaxImageBytes: 4096}}
-	if got := s.imageBodyLimit(); got != 2*4096+1<<20 {
+	defer func(share int64) { imageInputShare = share }(imageInputShare)
+	imageInputShare = 4096
+	s := &Server{base: "http://127.0.0.1:41234", requests: make(chan struct{}, 1)}
+	if got := s.imageBodyLimit(); got != 4096+1<<20 {
 		t.Fatalf("limit %d", got)
 	}
 	padding := strings.Repeat("a", int(s.imageBodyLimit()))

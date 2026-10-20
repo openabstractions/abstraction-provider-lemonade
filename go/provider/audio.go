@@ -18,7 +18,7 @@ import (
 )
 
 // audioServer is what the audio engines need of the owned Lemonade: its
-// address and the speech crash bookkeeping (Kokoros review condition 8).
+// address and the speech crash bookkeeping (the speech review's condition 8).
 type audioServer interface {
 	Base() string
 	SpeechFailed(inputDigest string, cause error) error
@@ -55,6 +55,12 @@ func (transcriber) Unsupported(req wire.TranscriptionRequest) string {
 func (t transcriber) Run(ctx context.Context, model string, req wire.TranscriptionRequest, audio []byte, emit func(wire.TranscriptSegment)) wire.TranscriptionReply {
 	form, err := whispercpp.NewForm(model, audio, req.Language, "", nil, "verbose_json")
 	if err != nil {
+		if errors.Is(err, whispercpp.ErrTooLong) {
+			// The reason the app reads; the length whisper.cpp takes is in
+			// the log line.
+			report(t.onError, err)
+			return wire.TranscriptionReply{Outcome: wire.ReplyOutcomeInvalid, Reason: "content:too-large"}
+		}
 		if errors.Is(err, whispercpp.ErrAudio) {
 			return wire.TranscriptionReply{Outcome: wire.ReplyOutcomeInvalid, Reason: "audio:wav"}
 		}
@@ -100,7 +106,7 @@ func (speaker) Unsupported(req wire.SpeechRequest) string {
 	if _, err := kokoro.Text(req.Text); err != nil {
 		return "text"
 	}
-	// Kokoro takes a speaking rate within its own bounds and no voice
+	// The speech engine takes a speaking rate within its own bounds and no voice
 	// instructions (inference INF-S9).
 	if _, named := req.Extensions[inference.SpeechInstructionsExtension]; named {
 		return "extension:" + inference.SpeechInstructionsExtension

@@ -80,7 +80,7 @@ func New(cfg Config) (*Provider, error) {
 	}
 	host, declared := servedHost(name, s)
 	engine := providerhost.EngineConfig{Endpoint: cfg.Endpoint, RuntimePrograms: cfg.RuntimePrograms, HTTP: s.HTTP(),
-		StoreRoot: cfg.StoreRoot, RecordPath: cfg.RecordPath, MaxImageBytes: cfg.Server.MaxImageBytes, ImageFields: server.ImageFields,
+		StoreRoot: cfg.StoreRoot, RecordPath: cfg.RecordPath, ImageFields: server.ImageFields,
 		OnError: cfg.OnError, Host: host, Profiles: host.HostProfiles()}
 	if cfg.Server.Transcription {
 		engine.TranscriptionEngine = transcriber{server: s, client: s.HTTP(), onError: cfg.OnError}

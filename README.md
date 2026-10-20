@@ -112,7 +112,7 @@ go test ./openabstractions-flat/abstraction-provider-lemonade/go/...
 The unit tests cover the command line (`cmd/lemonaded`), admission and the
 audio requests (`provider`), the launch, routes, request checks, manifests
 and package table (`server`), and staging, activation, retirement and the
-private folders (`setup`). Setup's `monitor/internal/setup/lemonade_pins_test.go`
+private folders (`setup`). Setup's `monitor/internal/setup/lemonade_pins_test.go@8b0eb0b3b5`
 refuses a pin the package table does not know. These tests run on real
 hardware only when asked:
 

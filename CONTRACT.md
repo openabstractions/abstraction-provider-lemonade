@@ -154,8 +154,8 @@ forward an image call only to `POST /api/v1/images/generations` and `POST
 
 **[LEMONADE-I2] The provider forwards its own encoding of checked fields.**
 An image request MUST be read once it holds the provider's request slot,
-bounded by two input images of `MaxImageBytes` (default 20 MiB) and the
-text fields, and checked through `providerhost/sdcpp` (inference
+bounded by the caller's share of the request table, which its input
+images fit together, and the text fields, and checked through `providerhost/sdcpp` (inference
 CONTRACT.md INF-SD1..INF-SD3). Only `model`, `prompt`, `n`, `size`,
 `response_format`, the `seed` the declared extension `lemonade/seed` writes,
 and the edit files `image` and `mask` are forwarded, each once; a mask is
@@ -196,7 +196,7 @@ models are admitted by exact path, never by extension.
 
 **[LEMONADE-S2] Audio requests carry the provider's own bytes.** A
 transcription MUST be sent as `audio.wav`, the provider's own WAV of the
-caller's 16-bit PCM WAV of at most 16 MiB, with `language` from whisper's
+caller's 16-bit PCM WAV, at most 16 MiB, with `language` from whisper's
 table and no other field; its answer is read as JSON with a 4 MiB cap. A
 speech request MUST carry an English voice (`af_*`, `am_*`, `bf_*`,
 `bm_*`), NFC text without control characters, `response_format` `pcm`,

@@ -13,7 +13,7 @@ import (
 	"net/textproto"
 	"unicode/utf8"
 
-	inference "github.com/openabstractions/abstraction-inference/go"
+	"github.com/openabstractions/abstraction-identity/listen"
 	"github.com/openabstractions/abstraction-provider-kit/go/sdcpp"
 	router "github.com/openabstractions/abstraction-router/go"
 )
@@ -50,15 +50,15 @@ var (
 // http.DetectContentType names it.
 var imageInputTypes = map[string]string{"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}
 
+// imageInputShare is the share of the request table inference charges an
+// edit's image and mask to before it reads them; the two together fit it.
+var imageInputShare = listen.NewRequestTable().CallerShareBytes()
+
 // imageBodyLimit bounds an image request the provider reads and checks: an
-// edit carries one input image and one mask of at most MaxImageBytes each,
-// the bound inference applies to them, and a few text fields.
+// edit's image and mask, which fit the caller's share together, and a few
+// text fields.
 func (s *Server) imageBodyLimit() int64 {
-	each := s.cfg.MaxImageBytes
-	if each <= 0 {
-		each = inference.DefaultMaxImageBytes
-	}
-	return 2*each + 1<<20
+	return imageInputShare + 1<<20
 }
 
 // readImageBody reads, bounds and checks one image request (inference
