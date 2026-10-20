@@ -18,10 +18,14 @@ require (
 
 require (
 	github.com/openabstractions/abstraction-asks/go v0.9.0 // indirect
+	github.com/openabstractions/abstraction-config/go v0.9.0 // indirect
+	github.com/openabstractions/abstraction-credentials/go v0.9.0 // indirect
 	github.com/openabstractions/abstraction-download/go v0.9.0 // indirect
 	github.com/openabstractions/abstraction-job/go v0.9.0 // indirect
+	github.com/openabstractions/abstraction-model/go v0.9.0 // indirect
 	github.com/openabstractions/abstraction-model/identity v0.9.0 // indirect
 	github.com/openabstractions/abstraction-resource/go/platform v0.9.0 // indirect
 	github.com/openabstractions/abstraction-rights/go v0.9.0 // indirect
+	github.com/openabstractions/abstraction-rights/go/abstraction/rights/refusal v0.9.0 // indirect
 	github.com/openabstractions/abstraction-watch/go v0.9.0 // indirect
 )
