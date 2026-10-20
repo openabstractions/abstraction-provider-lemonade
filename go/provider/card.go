@@ -56,8 +56,7 @@ type cardOptions struct {
 // lease is taken before the tree starts, renewed while it runs, given back
 // when the tree stops, and answered on a yield (resource CONTRACT.md
 // RES-L1..RES-L4, VISION 2026-10-01). The GPU fault handling refuses a load
-// during a reset or Modern Standby and stops the tree on a reset
-// (RES-G1..RES-G5).
+// during a reset and stops the tree on a reset (RES-G1..RES-G4).
 type card struct {
 	holder *holder.Holder
 	engine engine

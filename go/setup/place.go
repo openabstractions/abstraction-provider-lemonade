@@ -869,8 +869,7 @@ func insideModelPath(path, folder string) bool {
 	if !filepath.IsAbs(path) || filepath.Clean(path) != path {
 		return false
 	}
-	rel, err := filepath.Rel(folder, path)
-	return err == nil && rel != "." && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+	return fileid.PathNameWithin(path, folder)
 }
 
 func checkJournalSource(path, folder string) error {

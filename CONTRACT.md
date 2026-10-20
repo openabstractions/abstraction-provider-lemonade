@@ -88,7 +88,7 @@ files; the llama.cpp b10825 backend holds the 24 files its review keeps, and
 check`, `package activate`, `package retire`, `model add`, `configure` and
 `engine unlock` are Setup's, and the provider calls none of them itself.
 `package activate` writes the selection last under the setup lock. `package
-retire` refuses before opening Setup state under the retired engine files
+retire` refuses before opening Setup state under the removed engine files
 ruling (2026-12-01), section 2 item 1. A definitive refusal exits 2. The command
 keeps exit 3 for the held classification and uses exit 1 for other failures. Model files
 move into the provider's state by rename from a download on the models
