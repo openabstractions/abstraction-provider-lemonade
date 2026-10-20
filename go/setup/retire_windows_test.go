@@ -11,6 +11,7 @@ import (
 
 // A held read handle changes neither the refusal nor the kept files.
 func TestPackageRetireKeepsFilesWithOrWithoutAnOpenHandle(t *testing.T) {
+	skipElevatedInstall(t)
 	f := newActivationFixture(t)
 	ctx := context.Background()
 	if err := activatePackage(ctx, f.root, "vB", "", "", false, f.steps); err != nil {

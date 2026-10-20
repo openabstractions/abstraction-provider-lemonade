@@ -247,6 +247,7 @@ func (f *activationFixture) selected(t *testing.T) string {
 // own cache, writes vB's config folder, and selects vB last. A second run
 // with the selection at vB proves and returns without copying.
 func TestPackageActivateSelectsTheVersionLast(t *testing.T) {
+	skipElevatedInstall(t)
 	f := newActivationFixture(t)
 	ctx := context.Background()
 	if err := activatePackage(ctx, f.root, "vB", "", "", false, f.steps); err != nil {
@@ -290,6 +291,7 @@ func TestPackageActivateSelectsTheVersionLast(t *testing.T) {
 // folder beside vB's backend folder. The next activation keeps that folder
 // and uses a fresh stage for its own copy.
 func TestPackageActivateKeepsAnInterruptedBackendCopy(t *testing.T) {
+	skipElevatedInstall(t)
 	f := newActivationFixture(t)
 	parent := filepath.Dir(f.sd.manifest.Dir(CacheDirFor(f.root, "vB")))
 	leftover := filepath.Join(parent, ".vulkan-stage-123456789")
@@ -313,6 +315,7 @@ func TestPackageActivateKeepsAnInterruptedBackendCopy(t *testing.T) {
 // A source backend changed by one byte is refused before anything is copied;
 // the selection stays at vA.
 func TestPackageActivateRefusesATamperedSourceBackend(t *testing.T) {
+	skipElevatedInstall(t)
 	f := newActivationFixture(t)
 	server := filepath.Join(f.sd.manifest.Dir(CacheDirFor(f.root, "vA")), "sd-server.exe")
 	if err := os.WriteFile(server, []byte("sD"), 0o600); err != nil {
@@ -333,6 +336,7 @@ func TestPackageActivateRefusesATamperedSourceBackend(t *testing.T) {
 // as it is: activation fails without the definitive refusal, and Setup keeps
 // the version checked for another attempt.
 func TestPackageActivateOfAnUnreadablePackageIsNoRefusal(t *testing.T) {
+	skipElevatedInstall(t)
 	f := newActivationFixture(t)
 	unreadable := f.steps
 	unreadable.verifyPackage = func(server.Package) (string, error) {
@@ -346,6 +350,7 @@ func TestPackageActivateOfAnUnreadablePackageIsNoRefusal(t *testing.T) {
 
 // An archive named for vB is staged from the archive, not from vA.
 func TestPackageActivateStagesANamedArchive(t *testing.T) {
+	skipElevatedInstall(t)
 	f := newActivationFixture(t)
 	saved := knownArchives
 	knownArchives = []backendArchive{f.sd}
@@ -365,6 +370,7 @@ func TestPackageActivateStagesANamedArchive(t *testing.T) {
 // a private model of another revision (with the named remedy), and an
 // unknown version.
 func TestPackageActivateRefusalKeepsTheSelection(t *testing.T) {
+	skipElevatedInstall(t)
 	f := newActivationFixture(t)
 	ctx := context.Background()
 	failing := f.steps
@@ -398,6 +404,7 @@ func TestPackageActivateRefusalKeepsTheSelection(t *testing.T) {
 // Retire leaves the selection, private model, store and every version's
 // files intact, including a version that has no cache.
 func TestPackageRetireKeepsEveryVersionAndProviderState(t *testing.T) {
+	skipElevatedInstall(t)
 	f := newActivationFixture(t)
 	ctx := context.Background()
 	if err := activatePackage(ctx, f.root, "vB", "", "", false, f.steps); err != nil {
@@ -440,6 +447,7 @@ func TestPackageRetireKeepsEveryVersionAndProviderState(t *testing.T) {
 // the selected version once, installs the records again, and the root
 // verifies afterwards. A second run moves nothing.
 func TestLegacyLayoutMovesUnderTheSelectedVersionOnce(t *testing.T) {
+	skipElevatedInstall(t)
 	f := newActivationFixture(t)
 	ctx := context.Background()
 	root := f.root

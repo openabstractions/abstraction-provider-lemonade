@@ -354,6 +354,7 @@ func keptModelFixtureFolder(t *testing.T, root string) string {
 // temporary names; the next run moves them back before it removes
 // temporary names, and the caller of the first run gets the cause.
 func TestStageModelKeepsDownloadsThatCannotMoveBack(t *testing.T) {
+	skipElevatedInstall(t)
 	f := newStageModelFixture(t)
 	good, err := os.ReadFile(f.sources["vae"])
 	if err != nil {

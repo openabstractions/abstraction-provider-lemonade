@@ -48,6 +48,7 @@ func TestSpeechArchivesArePinned(t *testing.T) {
 // A Kokoros-like gzip tar stages into kokoro/cpu with its top folder
 // stripped, as Lemonade extracts it, and its nested data folder kept.
 func TestStagedKokoroBackendKeepsTheDataFolder(t *testing.T) {
+	skipElevatedInstall(t)
 	entries := map[string]string{"koko.exe": "koko", "espeak-ng-data/phondata": "ph", "espeak-ng-data/voices/!v/Mr serious": "mr"}
 	var buf bytes.Buffer
 	gz := gzip.NewWriter(&buf)

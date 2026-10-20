@@ -51,6 +51,7 @@ func runtimeFixture(t *testing.T, archivePath string) (backendRuntime, string) {
 }
 
 func TestSetupStagesPinnedRuntimeWithLlamaAndKeepsVerifiedTreeWithoutInputs(t *testing.T) {
+	skipElevatedInstall(t)
 	a, archive := fixtureArchive(t, map[string]string{"llama-server.exe": "server", "llama.dll": "library"})
 	runtime, input := runtimeFixture(t, archive)
 	a.runtime = &runtime
@@ -80,6 +81,7 @@ func TestSetupStagesPinnedRuntimeWithLlamaAndKeepsVerifiedTreeWithoutInputs(t *t
 }
 
 func TestRuntimeInputRefusalLeavesExistingBackendUnchanged(t *testing.T) {
+	skipElevatedInstall(t)
 	for _, mode := range []string{"missing", "changed ZIP", "wrong member pin"} {
 		t.Run(mode, func(t *testing.T) {
 			old, archive := fixtureArchive(t, map[string]string{"llama-server.exe": "server"})
@@ -115,6 +117,7 @@ func TestRuntimeInputRefusalLeavesExistingBackendUnchanged(t *testing.T) {
 }
 
 func TestReplacePublisherOnlyB10825TreeWithBothArchives(t *testing.T) {
+	skipElevatedInstall(t)
 	files := map[string]string{}
 	runtimeNames := map[string]bool{}
 	for _, file := range llamaRuntimeInput.Files {

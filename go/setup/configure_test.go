@@ -103,6 +103,7 @@ func (f *configureFixture) modelStamp(t *testing.T) os.FileInfo {
 // in place: the model is not copied again, so configure succeeds after the
 // downloads are gone. The shared flag of earlier releases replaced both.
 func TestConfigureReplacesABackendWithoutCopyingTheModel(t *testing.T) {
+	skipElevatedInstall(t)
 	f := newConfigureFixture(t)
 	before := f.modelStamp(t)
 	err := configureReviewed(context.Background(), f.root, testPackage, f.archives, f.pins, Replace{}, f.steps)
@@ -140,6 +141,7 @@ func TestConfigureReplacesABackendWithoutCopyingTheModel(t *testing.T) {
 // It needs a configured install, and backend replacement intent for a
 // folder of another build.
 func TestEngineFilesStepLeavesThePrivateModelUntouched(t *testing.T) {
+	skipElevatedInstall(t)
 	replace := runtime.GOOS == "windows"
 	f := configureFixtureWithBackend(t, replace)
 	if err := installEngineFiles(context.Background(), f.root, f.archives, true, f.steps); !errors.Is(err, ErrSelection) || f.installs != 0 {

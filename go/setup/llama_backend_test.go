@@ -63,6 +63,7 @@ func fixtureArchive(t *testing.T, entries map[string]string, excluded ...string)
 // keeps and Lemonade's version.txt: excluded archive entries are never
 // written, and the folder proves against the manifest.
 func TestStagedLlamaBackendKeepsOnlyTheReviewedFiles(t *testing.T) {
+	skipElevatedInstall(t)
 	a, archive := fixtureArchive(t, map[string]string{
 		"llama-server.exe": "server", "llama.dll": "llama", "ggml-rpc-server.exe": "rpc", "llama-cli.exe": "cli",
 	}, "ggml-rpc-server.exe", "llama-cli.exe")
@@ -135,6 +136,7 @@ func TestLlamaArchivePinIsTheReviewedB10825(t *testing.T) {
 // already proves is kept, and the whole cache is proven only after both
 // stages, so the stale folder cannot block its own replacement.
 func TestConfigureStagingReplacesAnotherLlamaBuild(t *testing.T) {
+	skipElevatedInstall(t)
 	sd, sdZip := fixtureArchive(t, map[string]string{"sd-server.exe": "sd"})
 	sd.manifest.Family = "sd-cpp"
 	llama, llamaZip := fixtureArchive(t, map[string]string{"llama-server.exe": "server", "ggml-rpc-server.exe": "rpc"}, "ggml-rpc-server.exe")

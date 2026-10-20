@@ -143,6 +143,7 @@ func TestConcurrentReplacementCannotDeleteLiveBackendStage(t *testing.T) {
 }
 
 func TestLongBackendPathPublishesBothAnArchiveAndASeed(t *testing.T) {
+	skipElevatedInstall(t)
 	current := server.Packages[0]
 	reviewed := current.LlamaBackend
 	longest := ""

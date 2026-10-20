@@ -74,6 +74,7 @@ func (f *stageModelFixture) path(m server.ImageModel, role string) string {
 // file once: the new path is a hard link to the staged copy, no source is
 // needed for it, the selection serves both models and the registry lists both.
 func TestStageModelSharesAStagedFileByDigest(t *testing.T) {
+	skipElevatedInstall(t)
 	f := newStageModelFixture(t)
 	if err := stageModel(context.Background(), f.root, f.z, f.catalogue, f.sources, nil); err != nil {
 		t.Fatal(err)
@@ -130,6 +131,7 @@ func TestStageModelSharesAStagedFileByDigest(t *testing.T) {
 // 2026-10-01, OA never makes a copy of a model for an engine): when the link
 // fails, the step refuses with what to do and publishes nothing.
 func TestStageModelRefusesWhenTheSharedFileCannotBeLinked(t *testing.T) {
+	skipElevatedInstall(t)
 	f := newStageModelFixture(t)
 	saved := linkFile
 	linkFile = func(string, string) error { return errors.New("not the same volume") }
@@ -161,6 +163,7 @@ func fileDigest(m server.ImageModel, role string) string {
 // verify, and never as the starter model; a refusal publishes no file and
 // leaves the selection as it was.
 func TestStageModelRefusals(t *testing.T) {
+	skipElevatedInstall(t)
 	f := newStageModelFixture(t)
 	missing := map[string]string{"main": f.sources["main"]}
 	if err := stageModel(context.Background(), f.root, f.z, f.catalogue, missing, nil); !errors.Is(err, ErrSelection) {
@@ -205,6 +208,7 @@ func TestStageModelRefusals(t *testing.T) {
 }
 
 func TestStageModelKeepsALateLiveFile(t *testing.T) {
+	skipElevatedInstall(t)
 	f := newStageModelFixture(t)
 	late := f.path(f.z, "vae")
 	saved := renameModel

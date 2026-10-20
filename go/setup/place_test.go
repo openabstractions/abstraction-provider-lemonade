@@ -93,6 +93,7 @@ func TestStageBF16PublishesEachDownloadByRename(t *testing.T) {
 
 // Each download of an added model becomes its staged file by rename.
 func TestStageModelPublishesEachDownloadByRename(t *testing.T) {
+	skipElevatedInstall(t)
 	f := newStageModelFixture(t)
 	before := identities(t, f.sources["main"], f.sources["vae"])
 	if err := stageModel(context.Background(), f.root, f.z, f.catalogue, f.sources, nil); err != nil {
@@ -114,6 +115,7 @@ func TestStageModelPublishesEachDownloadByRename(t *testing.T) {
 // writable by attribute, and the service's own name stays removable when its
 // retention ends. The provider folder's ACL protects the model.
 func TestStagingLeavesTheLinkedFileAttributeClear(t *testing.T) {
+	skipElevatedInstall(t)
 	f := newStageModelFixture(t)
 	service := filepath.Join(t.TempDir(), "results")
 	if err := os.MkdirAll(service, 0700); err != nil {
@@ -150,6 +152,7 @@ func TestStagingLeavesTheLinkedFileAttributeClear(t *testing.T) {
 // another volume, is refused with its remedy and stays where it was; no
 // model is published and no copy is made.
 func TestADownloadThatCannotBeRenamedIsRefusedAndKept(t *testing.T) {
+	skipElevatedInstall(t)
 	f := newStageModelFixture(t)
 	saved := renameFile
 	renameFile = func(string, string) error {

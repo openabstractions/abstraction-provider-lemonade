@@ -72,6 +72,7 @@ func TestSpeechManifestsAreTheReviews(t *testing.T) {
 // whisper.cpp condition 2: the locked configuration names the whisper
 // backend explicitly, never auto, which can select the refused NPU build.
 func TestLockedConfigNamesTheWhisperBackend(t *testing.T) {
+	skipElevatedInstall(t)
 	models := filepath.Join(t.TempDir(), "models")
 	for _, c := range []struct {
 		locked func(string) ([]byte, error)
