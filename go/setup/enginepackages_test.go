@@ -47,7 +47,7 @@ func TestBackendEnginePackagesMatchCommitted(t *testing.T) {
 			}
 		}
 		got, err := os.ReadFile(file)
-		if err != nil || !bytes.Equal(got, tree) {
+		if err != nil || !bytes.Equal(bytes.ReplaceAll(got, []byte("\r\n"), []byte("\n")), tree) {
 			t.Fatalf("%s differs from the reviewed pins: %v", file, err)
 		}
 	}

@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/user"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -33,8 +34,16 @@ func modelFixtureRoot(t *testing.T, prefix string) (string, error) {
 			t.Error(err)
 		}
 	})
-	if CheckModelPath(root, approvedRevision) == nil {
+	if CheckModelPath(filepath.Join(root, "state"), approvedRevision) == nil {
 		return root, nil
+	}
+	if runtime.GOOS != "windows" {
+		if short, err := os.MkdirTemp("/tmp", prefix); err == nil {
+			t.Cleanup(func() { os.RemoveAll(short) })
+			if CheckModelPath(filepath.Join(short, "state"), approvedRevision) == nil {
+				return short, nil
+			}
+		}
 	}
 	short, err := placetest.ShortName(root)
 	if err != nil {
@@ -51,7 +60,7 @@ func modelFixtureRoot(t *testing.T, prefix string) (string, error) {
 	if !os.SameFile(original, alias) {
 		return "", errors.New("fixture short name changed TEMP owner")
 	}
-	if err := CheckModelPath(short, approvedRevision); err != nil {
+	if err := CheckModelPath(filepath.Join(short, "state"), approvedRevision); err != nil {
 		return "", err
 	}
 	return short, nil
