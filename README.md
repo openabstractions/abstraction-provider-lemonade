@@ -106,7 +106,7 @@ card-rules writer.
 From the workspace root:
 
 ```text
-go test ./openabstractions-flat/abstraction-provider-lemonade/go/...
+go test ./adopters/lemonade/provider/go/...
 ```
 
 The unit tests cover the command line (`cmd/lemonaded`), admission and the

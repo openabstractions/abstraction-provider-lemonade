@@ -28,7 +28,7 @@ func TestTheComposedProviderRoutesEveryDeclaredProfile(t *testing.T) {
 	leases := &fakeLeases{}
 	p, err := New(Config{Endpoint: providerEndpoint(t, fmt.Sprintf("lemonade-route-%d-%d", os.Getpid(), servedProviders.Add(1))),
 		RuntimePrograms: []string{os.Args[0]}, StoreRoot: filepath.Join(dir, "store"), RecordPath: filepath.Join(dir, "records.json"),
-		Leases: leases, Amount: 1 << 30, Wait: time.Second,
+		Leases: leases.client(), Amount: 1 << 30, Wait: time.Second,
 		Server: server.Config{Program: os.Args[0], CacheDir: filepath.Join(dir, "cache"), ConfigDir: filepath.Join(dir, "config"), Port: 41234,
 			Models: []string{image}, Transcription: true, Speech: true}})
 	if err != nil {

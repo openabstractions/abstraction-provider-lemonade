@@ -10,6 +10,7 @@ import (
 	"github.com/openabstractions/abstraction-provider-lemonade/go/internal/launch"
 	"github.com/openabstractions/abstraction-provider-lemonade/go/server"
 	"github.com/openabstractions/abstraction-resource/go/gpufault"
+	res "github.com/openabstractions/abstraction-resource/go/abstraction/resource"
 	"github.com/openabstractions/abstraction-resource/go/holder"
 )
 
@@ -43,7 +44,7 @@ type engine interface {
 // cardOptions is how the tree holds its card: the lease service, the card,
 // the admission estimate, the holder's timings and the GPU fault handling.
 type cardOptions struct {
-	Leases            holder.Leases
+	Leases            res.Leases
 	Resource          string
 	Amount            int64
 	Idle, Renew, Wait time.Duration
@@ -52,7 +53,7 @@ type cardOptions struct {
 }
 
 // card loads the Lemonade tree under a lease of the card through the
-// resource kit's holder, the owner the model host and TheNoise use: the
+// resource kit's holder, the owner every engine program uses: the
 // lease is taken before the tree starts, renewed while it runs, given back
 // when the tree stops, and answered on a yield (resource CONTRACT.md
 // RES-L1..RES-L4, VISION 2026-10-01). The GPU fault handling refuses a load

@@ -15,7 +15,6 @@ import (
 	identity "github.com/openabstractions/abstraction-identity"
 	"github.com/openabstractions/abstraction-identity/listen"
 	wire "github.com/openabstractions/abstraction-resource/go/abstraction/resource"
-	res "github.com/openabstractions/abstraction-resource/go/client"
 	"github.com/openabstractions/abstraction-resource/go/instrument"
 	resourceservice "github.com/openabstractions/abstraction-resource/go/service"
 )
@@ -51,7 +50,7 @@ func TestLiveEnginesOccupyTheirCardLease(t *testing.T) {
 		t.Fatalf("card lease of %d bytes: %+v %v", amount, acquired, err)
 	}
 	lease := acquired.Lease.ID
-	if bound, err := leases.BindProcess(lease, s.PID()); err != nil || bound.Outcome != wire.ProcessBindOutcomeBound {
+	if bound, err := leases.BindProcess(lease, int64(s.PID())); err != nil || bound.Outcome != wire.ProcessBindOutcomeBound {
 		t.Fatalf("binding the Lemonade process %d: %+v %v", s.PID(), bound, err)
 	}
 	renewing, stop := context.WithCancel(ctx)
@@ -59,7 +58,7 @@ func TestLiveEnginesOccupyTheirCardLease(t *testing.T) {
 	go func() {
 		for renewing.Err() == nil {
 			//unchecked: a missed renewal shows as the lease missing from the table below
-			leases.RenewContext(renewing, lease)
+			leases.WithContext(renewing).Renew(lease)
 			select {
 			case <-renewing.Done():
 			case <-time.After(5 * time.Second):
@@ -99,7 +98,7 @@ func TestLiveEnginesOccupyTheirCardLease(t *testing.T) {
 
 // serveLeases serves table and book on a fresh endpoint and returns a lease
 // client for it, the way the runtime serves abstraction.resource.
-func serveLeases(t *testing.T, table *resourceservice.Table, book *resourceservice.Book, policy resourceservice.Policy) *res.Client {
+func serveLeases(t *testing.T, table *resourceservice.Table, book *resourceservice.Book, policy resourceservice.Policy) *wire.LeasesClient {
 	t.Helper()
 	endpoint := listen.Endpoint(fmt.Sprintf("lemonade-resource-table-%d-%d", os.Getpid(), resourceTableEndpointSequence.Add(1)))
 	host, err := resourceservice.Listen(endpoint, table)
@@ -121,7 +120,7 @@ func serveLeases(t *testing.T, table *resourceservice.Table, book *resourceservi
 		host.Close()
 		<-done
 	})
-	return res.NewWithTransport(listen.FrameClient{Endpoint: endpoint})
+	return wire.NewLeasesClient(listen.FrameClient{Endpoint: endpoint})
 }
 
 // lemonadeTreeProgram reports whether program is Lemonade's own program or

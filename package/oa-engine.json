@@ -9,6 +9,11 @@
     "abstraction.storage/content-reader@1",
     "abstraction.storage/content-writer@1"
   ],
+  "uses": [
+    "abstraction.logging/crash@1",
+    "abstraction.logging/sink@1",
+    "abstraction.resource/leases@1"
+  ],
   "binding": {
     "kind": "http-inherited",
     "reason": "Lemonade serves HTTP and has no OA IPC receiver"

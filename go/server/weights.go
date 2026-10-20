@@ -13,7 +13,7 @@ import (
 )
 
 // ErrWeightFormat reports a model input other than a safetensors or GGUF
-// file or a pinned speech model file. sd.cpp also parses PyTorch pickles
+// file or a pinned speech model file. sd.cpp also parses pickled checkpoints
 // (.ckpt, .pt, .pth), whose loader has had four overflow CVEs
 // (stable-diffusion.cpp review, "Model deserialisation"), so those and every
 // other format are refused.

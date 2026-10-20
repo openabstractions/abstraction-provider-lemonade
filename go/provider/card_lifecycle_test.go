@@ -13,7 +13,7 @@ import (
 	inference "github.com/openabstractions/abstraction-inference/go"
 	wire "github.com/openabstractions/abstraction-inference/go/abstraction/inference/api"
 	"github.com/openabstractions/abstraction-provider-lemonade/go/server"
-	res "github.com/openabstractions/abstraction-resource/go/client"
+	res "github.com/openabstractions/abstraction-resource/go/abstraction/resource"
 )
 
 // RES-L4 through the holder's rule: a tree whose exit was seen but not
@@ -59,7 +59,7 @@ func newServedProvider(t *testing.T, leases *fakeLeases) (*Provider, *fakeTree) 
 	dir := t.TempDir()
 	cfg := Config{Endpoint: providerEndpoint(t, fmt.Sprintf("lemonade-card-serve-%d-%d", os.Getpid(), servedProviders.Add(1))),
 		RuntimePrograms: []string{os.Args[0]}, StoreRoot: filepath.Join(dir, "store"), RecordPath: filepath.Join(dir, "records.json"),
-		Leases: leases, Amount: 1 << 30, Renew: 5 * time.Millisecond, Wait: time.Second,
+		Leases: leases.client(), Amount: 1 << 30, Renew: 5 * time.Millisecond, Wait: time.Second,
 		Server: server.Config{Program: os.Args[0], CacheDir: filepath.Join(dir, "cache"), ConfigDir: filepath.Join(dir, "config"), Port: 41234,
 			Models: []string{cardLifecycleModel}}}
 	p, err := New(cfg)

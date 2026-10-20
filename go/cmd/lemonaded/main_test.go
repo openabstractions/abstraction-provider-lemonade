@@ -478,8 +478,8 @@ func TestServeRequiresResourceEndpointBeforeProviderState(t *testing.T) {
 		}
 	}
 	t.Setenv("ABSTRACTION_RESOURCE_ENDPOINT", "fixture-resource")
-	if endpoint, err := resourceEndpoint(); err != nil || endpoint != "fixture-resource" {
-		t.Fatalf("explicit environment resource endpoint changed: %q, %v", endpoint, err)
+	if transport, err := resourceTransport(t.Context()); err != nil || transport.Endpoint != "fixture-resource" {
+		t.Fatalf("explicit environment resource endpoint changed: %q, %v", transport.Endpoint, err)
 	}
 	if err := runCommand([]string{"--state", state}); err == nil || !strings.Contains(err.Error(), "choose Lemonade and a model") {
 		t.Fatalf("explicit endpoint did not reach the existing selection path: %v", err)

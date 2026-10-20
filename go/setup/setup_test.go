@@ -11,14 +11,13 @@ import (
 	"runtime"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/openabstractions/abstraction-facade/go-core/bootstrap"
 	"github.com/openabstractions/abstraction-identity/listen"
 	"github.com/openabstractions/abstraction-identity/placetest"
 	"github.com/openabstractions/abstraction-provider-lemonade/go/provider"
 	"github.com/openabstractions/abstraction-provider-lemonade/go/server"
-	res "github.com/openabstractions/abstraction-resource/go/client"
+	res "github.com/openabstractions/abstraction-resource/go/abstraction/resource"
 )
 
 // modelFixtureRoot retains the existing physical TEMP owner while leaving
@@ -83,28 +82,27 @@ func standInCache(t *testing.T) string {
 	return cache
 }
 
-// idleLeases is leases@1 for a provider that starts nothing in the test: no
-// call reaches it.
-type idleLeases struct{}
+// idleLeases is leases@1 for a provider that starts nothing in the test,
+// served through the generated dispatcher so Observe waits on its call
+// context; every other call is refused.
+func idleLeases() *res.LeasesClient {
+	return res.NewLeasesClient(&res.LeasesDispatcher{HandlerFor: func(ctx context.Context) res.Leases { return idleCall{ctx: ctx} }})
+}
 
-func (idleLeases) Acquire(string, int64, time.Duration) (res.AcquireResult, error) {
+type idleCall struct {
+	res.Leases
+	ctx context.Context
+}
+
+func (idleCall) AcquireRequest(string, string, int64, int64) (res.AcquireResult, error) {
 	return res.AcquireResult{}, errors.New("no lease in this test")
 }
-func (idleLeases) BindProcess(string, int) (res.ProcessBindResult, error) {
-	return res.ProcessBindResult{}, nil
+func (idleCall) Acquire(string, int64, int64) (res.AcquireResult, error) {
+	return res.AcquireResult{}, errors.New("no lease in this test")
 }
-func (idleLeases) Renew(string) (res.LeaseChange, error) { return res.LeaseChange{}, nil }
-func (idleLeases) Label(string, string) (res.LeaseChange, error) {
-	return res.LeaseChange{Applied: true}, nil
-}
-
-func (idleLeases) Release(string) (res.LeaseChange, error) { return res.LeaseChange{}, nil }
-func (idleLeases) Observe(ctx context.Context, _ string, _ time.Duration) (res.YieldPage, error) {
-	<-ctx.Done()
-	return res.YieldPage{}, ctx.Err()
-}
-func (idleLeases) Answer(context.Context, string, res.YieldAnswer, string) (res.AnswerResult, error) {
-	return res.AnswerResult{}, nil
+func (c idleCall) Observe(string, int64) (res.ObserveResult, error) {
+	<-c.ctx.Done()
+	return res.ObserveResult{}, c.ctx.Err()
 }
 
 // The staging pins and the server's reviewed manifest describe one archive.
@@ -243,7 +241,7 @@ func TestPackagedSelectionDerivesPrivatePathsAndRuntimeIdentity(t *testing.T) {
 	// The speech-only configuration serves: the provider starts with no
 	// image model, and no image model name is allowed. lemonaded serve adds
 	// the lease service; this test starts nothing and takes no lease.
-	speech.Leases = idleLeases{}
+	speech.Leases = idleLeases()
 	// The provider admits only its designated runtime by Program proof, so
 	// the rest is skipped wherever the socket endpoint cannot carry that
 	// proof (macOS today). Lemonade's provider is packaged for Windows x64

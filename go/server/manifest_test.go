@@ -345,7 +345,7 @@ func TestB10825ManifestMatchesTheReview(t *testing.T) {
 			t.Fatalf("b10825 does not keep %s", name)
 		}
 	}
-	review, err := os.ReadFile(privateInput(t, "..", "..", "..", "..", "research", "security-reviews", "llama.cpp-b10825-win-vulkan-x64.md"))
+	review, err := os.ReadFile(privateInput(t, "..", "..", "..", "..", "..", "research", "security-reviews", "llama.cpp-b10825-win-vulkan-x64.md"))
 	if err != nil {
 		t.Fatal(err)
 	}

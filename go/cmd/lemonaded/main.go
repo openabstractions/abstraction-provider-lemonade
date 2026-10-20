@@ -11,6 +11,7 @@ import (
 	"flag"
 	"fmt"
 	"github.com/openabstractions/abstraction-facade/go-core/crashoutput"
+	res "github.com/openabstractions/abstraction-resource/go/abstraction/resource"
 	"io"
 	"log/slog"
 	"os"
@@ -28,7 +29,7 @@ import (
 	"github.com/openabstractions/abstraction-provider-lemonade/go/provider"
 	"github.com/openabstractions/abstraction-provider-lemonade/go/server"
 	"github.com/openabstractions/abstraction-provider-lemonade/go/setup"
-	resource "github.com/openabstractions/abstraction-resource/go/client"
+	rightsclient "github.com/openabstractions/abstraction-rights/go/client"
 )
 
 func main() {
@@ -95,7 +96,7 @@ func runCommand(args []string) error {
 		}
 	}
 	if action == nil {
-		return advanced(args, roots)
+		return advanced(ctx, args, roots)
 	}
 	if err := roots.apply(); err != nil {
 		return err
@@ -499,7 +500,7 @@ func serveInstalled(ctx context.Context, endpoint string, roots rootOptions) err
 	if err := checkServeEndpoint(roots["--state"], endpoint); err != nil {
 		return err
 	}
-	leaseEndpoint, err := roots.applyForServe()
+	leaseEndpoint, err := roots.applyForServe(ctx)
 	if err != nil {
 		return err
 	}
@@ -728,7 +729,7 @@ func unlockEngine(out io.Writer) error {
 	return nil
 }
 
-func advanced(args []string, roots rootOptions) error {
+func advanced(ctx context.Context, args []string, roots rootOptions) error {
 	var cfg provider.Config
 	var runtimes, models string
 	flags := flag.NewFlagSet("advanced", flag.ExitOnError)
@@ -753,7 +754,7 @@ func advanced(args []string, roots rootOptions) error {
 	if models != "" {
 		cfg.Server.Models = strings.Split(models, ",")
 	}
-	leaseEndpoint, err := roots.applyForServe()
+	leaseEndpoint, err := roots.applyForServe(ctx)
 	if err != nil {
 		return err
 	}
@@ -766,33 +767,33 @@ func captureRuntimeEndpoint(cfg *provider.Config) {
 }
 
 // applyForServe checks the required lease locator before preparing folders.
-func (roots rootOptions) applyForServe() (string, error) {
-	endpoint, err := resourceEndpoint()
+func (roots rootOptions) applyForServe(ctx context.Context) (listen.FrameClient, error) {
+	transport, err := resourceTransport(ctx)
 	if err != nil {
-		return "", err
+		return listen.FrameClient{}, err
 	}
 	if err := roots.apply(); err != nil {
-		return "", err
+		return listen.FrameClient{}, err
 	}
-	return endpoint, nil
+	return transport, nil
 }
 
-func resourceEndpoint() (string, error) {
-	if endpoint := os.Getenv("ABSTRACTION_RESOURCE_ENDPOINT"); endpoint != "" {
-		return endpoint, nil
-	}
-	endpoint, err := bootstrap.InstalledEndpoint("resource-table-v1")
+// resourceTransport reaches the lease service the starting runtime names,
+// served by the program it names, else the installed runtime's.
+func resourceTransport(ctx context.Context) (listen.FrameClient, error) {
+	transport, err := bootstrap.ServiceTransport(ctx, os.Getenv("ABSTRACTION_RESOURCE_ENDPOINT"),
+		os.Getenv(rightsclient.ServerProgramVariable), "resource-table-v1")
 	if err != nil {
-		return "", fmt.Errorf("resource endpoint: %w", err)
+		return listen.FrameClient{}, fmt.Errorf("resource endpoint: %w", err)
 	}
-	return endpoint, nil
+	return transport, nil
 }
 
-func serveProvider(cfg provider.Config, state, leaseEndpoint string) error {
+func serveProvider(cfg provider.Config, state string, leaseTransport listen.FrameClient) error {
 	captureRuntimeEndpoint(&cfg)
 	report := func(err error) { fmt.Fprintln(os.Stderr, "lemonaded:", err) }
 	cfg.OnError = report
-	cfg.Leases = resource.NewWithTransport(listen.FrameClient{Endpoint: leaseEndpoint})
+	cfg.Leases = res.NewLeasesClient(leaseTransport)
 	handler, closeDiagnostics := resolvedDiagnostics("lemonaded")
 	defer closeDiagnostics()
 	gpu, err := newGPUGuard(state, os.Stderr, report, slog.New(handler))

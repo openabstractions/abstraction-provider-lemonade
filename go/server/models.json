@@ -237,5 +237,49 @@
         }
       ]
     }
-  ]
+  ],
+  "recorded_identities": {
+    "user.LocalApprovedKlein": {
+      "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "labels": {
+        "main": "FLUX.2 Klein BF16 main weights",
+        "text_encoder": "FLUX.2 Klein text encoder",
+        "vae": "FLUX.2 Klein VAE"
+      },
+      "assets": [
+        {
+          "id": "backend",
+          "path": "sd-master-462d675-bin-win-vulkan-x64.zip",
+          "license": "MIT",
+          "license_url": "https://opensource.org/license/mit",
+          "download": {
+            "url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-843-462d675/sd-master-462d675-bin-win-vulkan-x64.zip",
+            "sha256": "b9248856707de2e125538ede8a7dc71a9d800bba67e469e60881dae2a5a1c0a2",
+            "bytes": 38865230,
+            "label": "Reviewed stable-diffusion.cpp Vulkan backend"
+          }
+        }
+      ]
+    },
+    "user.Z-Image-Turbo": {
+      "source": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo",
+      "license_text": "Tongyi-MAI publishes Z-Image-Turbo, Black Forest Labs the FLUX.1 autoencoder and Qwen the Qwen3-4B text encoder, each under the Apache License 2.0; Comfy-Org repackages the three files. The licence permits commercial use, changes and redistribution with the licence and notices kept.",
+      "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "labels": {
+        "main": "Z-Image-Turbo BF16 main weights",
+        "text_encoder": "Z-Image-Turbo text encoder",
+        "vae": "Z-Image-Turbo VAE"
+      }
+    },
+    "user.Qwen-Image-2512": {
+      "source": "https://huggingface.co/Qwen/Qwen-Image-2512",
+      "license_text": "Qwen publishes Qwen-Image-2512, its autoencoder and the Qwen2.5-VL-7B-Instruct text encoder under the Apache License 2.0; Unsloth quantises the model and the encoder to GGUF, and Comfy-Org repackages the autoencoder. The licence permits commercial use, changes and redistribution with the licence and notices kept.",
+      "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "labels": {
+        "main": "Qwen-Image-2512 Q5_0 main weights",
+        "text_encoder": "Qwen2.5-VL-7B-Instruct text encoder",
+        "vae": "Qwen-Image VAE"
+      }
+    }
+  }
 }

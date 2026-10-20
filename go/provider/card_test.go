@@ -15,7 +15,7 @@ import (
 	"github.com/openabstractions/abstraction-identity/listen"
 	"github.com/openabstractions/abstraction-provider-lemonade/go/internal/launch"
 	"github.com/openabstractions/abstraction-provider-lemonade/go/server"
-	res "github.com/openabstractions/abstraction-resource/go/client"
+	res "github.com/openabstractions/abstraction-resource/go/abstraction/resource"
 	"github.com/openabstractions/abstraction-resource/go/gpufault"
 	"github.com/openabstractions/abstraction-resource/go/holder"
 )
@@ -36,51 +36,77 @@ func (f *fakeLeases) log(call string) {
 	f.calls = append(f.calls, call)
 }
 
-func (f *fakeLeases) Acquire(resource string, amount int64, _ time.Duration) (res.AcquireResult, error) {
+// client serves f through the generated dispatcher, each call under its
+// own call context.
+func (f *fakeLeases) client() *res.LeasesClient {
+	return res.NewLeasesClient(&res.LeasesDispatcher{HandlerFor: func(ctx context.Context) res.Leases { return fakeCall{fakeLeases: f, ctx: ctx} }})
+}
+
+// fakeCall is one call to f; the methods the card never calls stay nil.
+type fakeCall struct {
+	res.Leases
+	*fakeLeases
+	ctx context.Context
+}
+
+func fakeLease(id, resource string, amount int64) *res.Lease {
+	now := time.Now().UTC()
+	return &res.Lease{ID: id, Resource: resource, Amount: amount, Since: now.Format(time.RFC3339Nano), RenewBy: now.Add(time.Minute).Format(time.RFC3339Nano)}
+}
+
+func changed(applied bool) res.LeaseChangeResult {
+	return res.LeaseChangeResult{Outcome: res.ResourceCallOutcomeOk, Change: &res.LeaseChange{Applied: applied}}
+}
+
+func (f fakeCall) AcquireRequest(string, string, int64, int64) (res.AcquireResult, error) {
+	return res.AcquireResult{}, &res.ServiceError{Code: res.ServiceErrorCodeUnknownMethod}
+}
+
+func (f fakeCall) Acquire(resource string, amount int64, _ int64) (res.AcquireResult, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.log(fmt.Sprintf("acquire %s %d", resource, amount))
 	if f.refused {
-		return res.AcquireResult{Outcome: res.AcquireOutcomeNotPermitted}, nil
+		return res.AcquireResult{Outcome: res.AcquireOutcomeNotPermitted, Asked: []res.YieldRecord{}}, nil
 	}
 	f.next++
 	id := fmt.Sprintf("lease-%d", f.next)
-	return res.AcquireResult{Outcome: res.AcquireOutcomeAcquired, Lease: &res.Lease{ID: id, Resource: resource, Amount: amount}}, nil
+	return res.AcquireResult{Outcome: res.AcquireOutcomeAcquired, Asked: []res.YieldRecord{}, Lease: fakeLease(id, resource, amount)}, nil
 }
 
-func (f *fakeLeases) BindProcess(lease string, pid int) (res.ProcessBindResult, error) {
+func (f fakeCall) BindProcess(lease string, pid int64) (res.ProcessBindResult, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.log(fmt.Sprintf("bind %s %d", lease, pid))
 	return res.ProcessBindResult{Outcome: res.ProcessBindOutcomeBound}, nil
 }
 
-func (f *fakeLeases) Renew(string) (res.LeaseChange, error) {
+func (f fakeCall) Renew(string) (res.LeaseChangeResult, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.renewed++
-	return res.LeaseChange{Applied: !f.refuse}, nil
+	return changed(!f.refuse), nil
 }
 
-func (*fakeLeases) Label(string, string) (res.LeaseChange, error) {
-	return res.LeaseChange{Applied: true}, nil
+func (fakeCall) Label(string, string) (res.LeaseChangeResult, error) {
+	return changed(true), nil
 }
 
-func (f *fakeLeases) Release(lease string) (res.LeaseChange, error) {
+func (f fakeCall) Release(lease string) (res.LeaseChangeResult, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.log("release " + lease)
 	f.released = append(f.released, lease)
-	return res.LeaseChange{Applied: true}, nil
+	return changed(true), nil
 }
 
-func (f *fakeLeases) Observe(ctx context.Context, _ string, _ time.Duration) (res.YieldPage, error) {
-	<-ctx.Done()
-	return res.YieldPage{}, ctx.Err()
+func (f fakeCall) Observe(string, int64) (res.ObserveResult, error) {
+	<-f.ctx.Done()
+	return res.ObserveResult{}, f.ctx.Err()
 }
 
-func (f *fakeLeases) Answer(context.Context, string, res.YieldAnswer, string) (res.AnswerResult, error) {
-	return res.AnswerResult{}, nil
+func (fakeCall) Answer(string, res.YieldAnswer, string) (res.AnswerCallResult, error) {
+	return res.AnswerCallResult{Outcome: res.ResourceCallOutcomeOk, Answer: &res.AnswerResult{}}, nil
 }
 
 func (f *fakeLeases) snapshot() ([]string, []string, int) {
@@ -168,7 +194,7 @@ func (e *fakeTree) counts() (int, int) {
 
 func newTestCard(t *testing.T, leases *fakeLeases, tree *fakeTree, gpu *gpufault.Guard) *card {
 	t.Helper()
-	c, err := newCard(tree, cardOptions{Leases: leases, Amount: 1 << 30, Renew: 5 * time.Millisecond, Wait: time.Second, GPU: gpu,
+	c, err := newCard(tree, cardOptions{Leases: leases.client(), Amount: 1 << 30, Renew: 5 * time.Millisecond, Wait: time.Second, GPU: gpu,
 		OnError: func(err error) { t.Logf("card: %v", err) }})
 	if err != nil {
 		t.Fatal(err)
@@ -205,7 +231,7 @@ func TestFailedCardLaunchKeepsOnlyItsOwnLease(t *testing.T) {
 				// A nested failure in a pre-launch error cannot lend its tree.
 				engine.err = fmt.Errorf("fixture binding refusal: %w", failure)
 			}
-			c, err := newCard(engine, cardOptions{Leases: leases, Amount: 1 << 30})
+			c, err := newCard(engine, cardOptions{Leases: leases.client(), Amount: 1 << 30})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -398,7 +424,7 @@ func TestTheProviderNeedsTheLeaseService(t *testing.T) {
 	if _, err := New(cfg); err == nil {
 		t.Fatal("a provider without the lease service was made")
 	}
-	cfg.Leases = &fakeLeases{}
+	cfg.Leases = (&fakeLeases{}).client()
 	p, err := New(cfg)
 	if err != nil {
 		t.Fatal(err)

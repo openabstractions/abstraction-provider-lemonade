@@ -2,6 +2,7 @@ package server
 
 import (
 	_ "embed"
+	"encoding/json"
 	"fmt"
 	"io/fs"
 	"path"
@@ -28,8 +29,18 @@ func mustLoadModelOffers() ([]ImageModel, SpeechModel, SpeechModel) {
 	return images, whisper, voice
 }
 
+// decodeOffersMember decodes the offers member of a models.json document;
+// its other members, such as recorded_identities, are other readers' data.
+func decodeOffersMember(raw []byte) (*registration.ModelOffers, error) {
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &members); err != nil {
+		return nil, err
+	}
+	return registration.DecodeModelOffers([]byte(`{"offers":` + string(members["offers"]) + `}`))
+}
+
 func loadModelOffers(raw []byte) ([]ImageModel, SpeechModel, SpeechModel, error) {
-	document, err := registration.DecodeModelOffers(raw)
+	document, err := decodeOffersMember(raw)
 	if err != nil {
 		return nil, SpeechModel{}, SpeechModel{}, err
 	}

@@ -459,7 +459,7 @@ var ErrForbiddenRoute = errors.New("lemonade: route is not forwarded")
 // the running launch holds the reviewed speech files and the body passes the
 // whisper.cpp or Kokoros policy package (audioReadyLocked, checkAudioBody).
 // /internal/* (runtime settings, backend executables, shutdown), /mcp, pull,
-// install, load, the Ollama routes, /audio/translations, the realtime
+// install, load, the compatible API routes, /audio/translations, the realtime
 // WebSocket and every other route stay closed to callers.
 var forwardedRoutes = map[string]bool{"/api/v1/images/generations": true, "/api/v1/images/edits": true, chatRoute: true,
 	TranscriptionRoute: true, SpeechRoute: true}

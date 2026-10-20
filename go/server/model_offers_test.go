@@ -68,7 +68,7 @@ func TestLemonadeModelOffersRequireTheExactRuntimeRoster(t *testing.T) {
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			d, err := registration.DecodeModelOffers(modelOffersDocument)
+			d, err := decodeOffersMember(modelOffersDocument)
 			if err != nil {
 				t.Fatal(err)
 			}

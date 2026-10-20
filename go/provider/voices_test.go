@@ -40,7 +40,7 @@ func TestTheRouterReadsTheSpeechAliasVoicesFromTheProvider(t *testing.T) {
 	endpoint := providerEndpoint(t, fmt.Sprintf("lemonade-voices-%d-%d", os.Getpid(), servedProviders.Add(1)))
 	p, err := New(Config{Name: "lemonade", Endpoint: endpoint,
 		RuntimePrograms: []string{os.Args[0]}, StoreRoot: filepath.Join(dir, "store"), RecordPath: filepath.Join(dir, "records.json"),
-		Leases: &fakeLeases{}, Amount: 1 << 30, Wait: time.Second,
+		Leases: (&fakeLeases{}).client(), Amount: 1 << 30, Wait: time.Second,
 		Server: server.Config{Program: os.Args[0], CacheDir: filepath.Join(dir, "cache"), ConfigDir: filepath.Join(dir, "config"), Port: 41234,
 			Models: []string{cardLifecycleModel}, Transcription: true, Speech: true}})
 	if err != nil {

@@ -173,7 +173,7 @@ func TestConfigureStagingReplacesAnotherLlamaBuild(t *testing.T) {
 // file by server/manifest.go, excluded exactly when the manifest excludes it.
 // No other llama.cpp row of the lemonade build remains.
 func TestPinRecordsMatchTheLlamaManifest(t *testing.T) {
-	data, err := os.ReadFile(privateInput(t, "..", "..", "..", "..", "installer", "third-party.tsv"))
+	data, err := os.ReadFile(privateInput(t, "..", "..", "..", "..", "..", "installer", "third-party.tsv"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,7 +193,7 @@ func TestPinRecordsMatchTheLlamaManifest(t *testing.T) {
 		if row[1] == archiveName {
 			archiveRows++
 			if row[2] != "archive" || row[3] != m.Version || row[4] != "sha256:"+llamaArchive.sha256 || row[5] != "publisher" ||
-				row[6] != LlamaBackendURL || row[8] != "openabstractions-flat/abstraction-provider-lemonade/go/setup/backend.go" {
+				row[6] != LlamaBackendURL || row[8] != "adopters/lemonade/provider/go/setup/backend.go" {
 				t.Fatalf("archive row %q", row)
 			}
 			continue
@@ -225,7 +225,7 @@ func TestPinRecordsMatchTheLlamaManifest(t *testing.T) {
 			kind = "excluded"
 		}
 		if row == nil || row[2] != kind || row[3] != m.Version || row[4] != "sha256:"+f.SHA256 || row[5] != "derived:"+archiveName ||
-			row[6] != LlamaBackendURL || row[8] != "openabstractions-flat/abstraction-provider-lemonade/go/server/manifest.go" {
+			row[6] != LlamaBackendURL || row[8] != "adopters/lemonade/provider/go/server/manifest.go" {
 			t.Fatalf("%s: pin row %q, manifest %s %s", f.Name, row, kind, f.SHA256)
 		}
 	}

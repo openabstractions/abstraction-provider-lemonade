@@ -2,7 +2,7 @@
 
 *For installer maintainers.*
 
-`lemonaded.exe` is the OpenAbstractions-owned image provider. Build the Windows x64 payload from this module with `go -C openabstractions-flat/abstraction-provider-lemonade/go build -trimpath -ldflags=-s -o <staging>/lemonaded.exe ./cmd/lemonaded`. The existing OA installer should place it at `tools/lemonaded.exe` as optional feature `lemonadeimage`. Installing the feature creates no engine process, model cache, or model download. The provider source and the OA installer carry the repository's Apache-2.0 license.
+`lemonaded.exe` is the OpenAbstractions-owned image provider. Build the Windows x64 payload from this module with `go -C adopters/lemonade/provider/go build -trimpath -ldflags=-s -o <staging>/lemonaded.exe ./cmd/lemonaded`. The existing OA installer should place it at `tools/lemonaded.exe` as optional feature `lemonadeimage`. Installing the feature creates no engine process, model cache, or model download. The provider source and the OA installer carry the repository's Apache-2.0 license.
 
 Lemonade is a separate upstream app. [windows-amd64.json](windows-amd64.json) pins its official 2026.39.1 portable Windows x64 ZIP, release source, archive and `lemond.exe` checksums, archive layout, Apache-2.0 license, and unsigned executable status. The verified archive includes `LICENSE`; extraction must preserve it beside `lemond.exe` and `resources/`. Its documented destination is a distinct versioned folder under `%LOCALAPPDATA%/OpenAbstractions/apps/lemonade/`. The app is selected and installed after the OA runtime, with the reviewed download/install plan. Existing personal Lemonade installations and their profiles are separate.
 

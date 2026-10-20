@@ -25,7 +25,7 @@ type installPin struct {
 // install_pins.json Setup ships in the same installer as this provider.
 func lemonadeInstallPins(t *testing.T) []installPin {
 	t.Helper()
-	raw, err := os.ReadFile(privateInput(t, "..", "..", "..", "..", "mcp-gateway", "product", "setup_install_pins.json"))
+	raw, err := os.ReadFile(privateInput(t, "..", "..", "..", "..", "..", "mcp-gateway", "product", "setup_install_pins.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

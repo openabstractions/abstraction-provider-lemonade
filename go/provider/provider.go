@@ -18,7 +18,7 @@ import (
 	"github.com/openabstractions/abstraction-provider-kit/go/providerhost"
 	"github.com/openabstractions/abstraction-provider-lemonade/go/server"
 	"github.com/openabstractions/abstraction-resource/go/gpufault"
-	"github.com/openabstractions/abstraction-resource/go/holder"
+	res "github.com/openabstractions/abstraction-resource/go/abstraction/resource"
 	router "github.com/openabstractions/abstraction-router/go"
 )
 
@@ -35,7 +35,7 @@ type Config struct {
 	// Leases is the resource service's leases@1, through which the tree
 	// holds its card. It is required: every launch takes a lease of
 	// Resource first and gives it back when the tree stops (card.go).
-	Leases holder.Leases
+	Leases res.Leases
 	// Resource is the card the engines load into; empty reads CardResource.
 	Resource string
 	// Amount is the lease's admission estimate in bytes; zero reads the

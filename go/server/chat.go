@@ -70,9 +70,9 @@ func (s *Server) chatReadyLocked() error {
 	return nil
 }
 
-// loadOptionKeys are request fields Lemonade or its Ollama layer turns into
+// loadOptionKeys are request fields Lemonade or its compatible API layer turns into
 // load options: Server::extract_auto_load_options takes ctx_size from a chat
-// body, /load and the Ollama routes take every RecipeOptions key
+// body, /load and the compatible API routes take every RecipeOptions key
 // (recipe_options.cpp and the llamacpp descriptor) and save_options writes
 // them to recipe_options.json. Any `*_args`, `*_bin`, `*_backend` or
 // `*_device` field is refused with them.

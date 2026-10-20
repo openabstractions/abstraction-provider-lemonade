@@ -3,33 +3,39 @@ package setup
 import (
 	"encoding/json"
 	"os"
-	"regexp"
 	"slices"
 	"testing"
 
 	"github.com/openabstractions/abstraction-provider-lemonade/go/server"
 )
 
-// The Panel and the core name this provider by product.Lemonade. That name
-// equals the ProviderID the provider declares and answers in setup-info.
+// The Panel and the core name this provider by the name its engine
+// package's manifest declares in the catalog's copy,
+// mcp-gateway/product/engine_packages_catalog.json. That name equals the
+// ProviderID the provider declares and answers in setup-info.
 func TestCoreNamesThisProviderByItsProviderID(t *testing.T) {
-	raw, err := os.ReadFile(privateInput(t, "..", "..", "..", "..", "mcp-gateway", "product", "engines.go"))
+	raw, err := os.ReadFile(privateInput(t, "..", "..", "..", "..", "..", "mcp-gateway", "product", "engine_packages_catalog.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	found := regexp.MustCompile(`(?m)^\s*Lemonade\s*=\s*"([^"]*)"`).FindSubmatch(raw)
-	if found == nil {
-		t.Fatal("mcp-gateway/product/engines.go names no Lemonade provider")
+	var catalog map[string]struct {
+		Name string `json:"name"`
 	}
-	if string(found[1]) != ProviderID {
-		t.Fatalf("the core names this provider %q; its ProviderID is %q", found[1], ProviderID)
+	if err := json.Unmarshal(raw, &catalog); err != nil {
+		t.Fatal(err)
 	}
+	for _, manifest := range catalog {
+		if manifest.Name == ProviderID {
+			return
+		}
+	}
+	t.Fatalf("engine_packages_catalog.json has no package manifest named this provider's ProviderID %q", ProviderID)
 }
 
 // The core's component table names the program inside this provider's engine
 // package; every reviewed package runs that same program.
 func TestCoreNamesThisProvidersPackageProgram(t *testing.T) {
-	raw, err := os.ReadFile(privateInput(t, "..", "..", "..", "..", "mcp-gateway", "product", "component_providers.json"))
+	raw, err := os.ReadFile(privateInput(t, "..", "..", "..", "..", "..", "mcp-gateway", "product", "component_providers.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
