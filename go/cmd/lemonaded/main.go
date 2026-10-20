@@ -10,6 +10,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/openabstractions/abstraction-facade/go-core/crashoutput"
 	"io"
 	"log/slog"
 	"os"
@@ -18,10 +19,10 @@ import (
 	"slices"
 	"strings"
 	"syscall"
-	"time"
 
 	"github.com/openabstractions/abstraction-facade/go-core/bootstrap"
 	registration "github.com/openabstractions/abstraction-facade/go/abstraction/facade/registration"
+	"github.com/openabstractions/abstraction-facade/go/programfiles"
 	"github.com/openabstractions/abstraction-identity/listen"
 	"github.com/openabstractions/abstraction-provider-lemonade/go/provider"
 	"github.com/openabstractions/abstraction-provider-lemonade/go/server"
@@ -30,76 +31,74 @@ import (
 )
 
 func main() {
+	// The runtime that launched this provider names a crash output file
+	// and reads it after an exit (logging LOG-S18).
+	//unchecked: crash capture is diagnostics; the provider runs without it
+	_ = crashoutput.CrashOutputFromEnvironment()
 	if declarationInvocation(os.Args[1:]) {
 		if err := declarationCommand(os.Args[1:], os.Stdin, os.Stdout); err != nil {
 			fail(err)
 		}
 		return
 	}
-	rest, err := applyRootOptions(os.Args[1:])
-	if err != nil {
+	if err := runCommand(os.Args[1:]); err != nil {
 		fail(err)
 	}
-	args := append([]string{os.Args[0]}, rest...)
-	if len(args) == 1 {
-		serveInstalled("")
-		return
+}
+
+func runCommand(args []string) error {
+	args, roots, err := readRootOptions(args)
+	if err != nil {
+		return err
 	}
-	if len(args) == 4 && args[1] == "serve" && args[2] == "--endpoint" {
-		serveInstalled(args[3])
-		return
+	if len(args) == 0 {
+		return serveInstalled("", roots)
+	}
+	if len(args) == 3 && args[0] == "serve" && args[1] == "--endpoint" {
+		return serveInstalled(args[2], roots)
 	}
 	words := setup.SetupCLIWords()
-	if args[1] == words.Configure {
-		configure(args[2:])
-		return
-	}
-	if args[1] == words.Package {
-		root, err := providerRoot()
-		if err != nil {
-			fail(err)
+	var action func() error
+	switch {
+	case args[0] == words.Configure:
+		// Configure applies the root options itself, after its own
+		// arguments parse and the elevation check passes.
+		configure(args[1:], roots)
+		return nil
+	case len(args) > 1 && args[0] == words.Package && args[1] == words.Retire:
+		// Retirement refuses before it opens Setup state, so its root
+		// options are checked and never applied.
+		return packageCommand(context.Background(), "", args[1:], os.Stdout, os.Stderr)
+	case args[0] == words.Package || args[0] == words.Model:
+		action = func() error {
+			root, err := providerRoot()
+			if err != nil {
+				return err
+			}
+			if args[0] == words.Package {
+				return packageCommand(context.Background(), root, args[1:], os.Stdout, os.Stderr)
+			}
+			return modelCommand(context.Background(), root, args[1:], os.Stdout, os.Stderr)
 		}
-		if err := packageCommand(context.Background(), root, args[2:], os.Stdout, os.Stderr); err != nil {
-			fail(err)
-		}
-		return
-	}
-	if args[1] == words.Model {
-		root, err := providerRoot()
-		if err != nil {
-			fail(err)
-		}
-		if err := modelCommand(context.Background(), root, args[2:], os.Stdout, os.Stderr); err != nil {
-			fail(err)
-		}
-		return
-	}
-	if len(args) == 3 && args[1] == "engine" && args[2] == "unlock" {
-		if err := unlockEngine(os.Stdout); err != nil {
-			fail(err)
-		}
-		return
-	}
-	if len(args) == 3 && args[2] == "--"+words.JSON {
-		switch args[1] {
+	case len(args) == 2 && args[0] == "engine" && args[1] == "unlock":
+		action = func() error { return unlockEngine(os.Stdout) }
+	case len(args) == 2 && args[1] == "--"+words.JSON:
+		switch args[0] {
 		case words.Info:
-			if err := writeSetupInfo(os.Stdout); err != nil {
-				fail(err)
-			}
-			return
+			action = func() error { return writeSetupInfo(os.Stdout) }
 		case "setup-probe":
-			if err := writeSetupProbe(os.Stdout); err != nil {
-				fail(err)
-			}
-			return
+			action = func() error { return writeSetupProbe(os.Stdout) }
 		case words.Verify:
-			if err := writeVerifiedSetup(os.Stdout); err != nil {
-				fail(err)
-			}
-			return
+			action = func() error { return writeVerifiedSetup(os.Stdout) }
 		}
 	}
-	advanced(args[1:])
+	if action == nil {
+		return advanced(args, roots)
+	}
+	if err := roots.apply(); err != nil {
+		return err
+	}
+	return action()
 }
 
 func declarationCommand(args []string, input io.Reader, output io.Writer) error {
@@ -187,12 +186,12 @@ const rootOptionsUsage = `Every command also takes:
 A test stages an isolated install under both and removes them afterwards.
 `
 
-// applyRootOptions removes --state DIR and --dir DIR (or --state=DIR and
-// --dir=DIR) from args, wherever they stand, and applies them: --state roots
-// providerRoot and --dir every package lookup. Each must be absolute and
-// given once. It returns the remaining arguments.
-func applyRootOptions(args []string) ([]string, error) {
-	values := map[string]string{}
+type rootOptions map[string]string
+
+// readRootOptions removes the absolute --state and --dir arguments from the
+// command. Applying them is separate because it can create the folders.
+func readRootOptions(args []string) ([]string, rootOptions, error) {
+	values := rootOptions{}
 	var rest []string
 	for i := 0; i < len(args); i++ {
 		name, value, inline := strings.Cut(args[i], "=")
@@ -202,35 +201,39 @@ func applyRootOptions(args []string) ([]string, error) {
 		}
 		if !inline {
 			if i+1 == len(args) {
-				return nil, fmt.Errorf("%w: %s needs a folder", setup.ErrSelection, name)
+				return nil, nil, fmt.Errorf("%w: %s needs a folder", setup.ErrSelection, name)
 			}
 			i++
 			value = args[i]
 		}
 		if _, twice := values[name]; twice {
-			return nil, fmt.Errorf("%w: %s is given twice", setup.ErrSelection, name)
+			return nil, nil, fmt.Errorf("%w: %s is given twice", setup.ErrSelection, name)
 		}
 		if !filepath.IsAbs(value) {
-			return nil, fmt.Errorf("%w: %s must name an absolute folder", setup.ErrSelection, name)
+			return nil, nil, fmt.Errorf("%w: %s must name an absolute folder", setup.ErrSelection, name)
 		}
 		values[name] = filepath.Clean(value)
 	}
+	return rest, values, nil
+}
+
+func (values rootOptions) apply() error {
 	// Each folder is local and private to this account, created so when
 	// absent.
 	for _, name := range []string{"--state", "--dir"} {
 		if value, ok := values[name]; ok {
 			if err := setup.EnsurePrivateFolder(value); err != nil {
-				return nil, fmt.Errorf("%s: %w", name, err)
+				return fmt.Errorf("%s: %w", name, err)
 			}
 		}
 	}
 	if dir, ok := values["--dir"]; ok {
 		if err := setup.UsePackagesDir(dir); err != nil {
-			return nil, err
+			return err
 		}
 	}
 	stateRoot = values["--state"]
-	return rest, nil
+	return nil
 }
 
 // providerRoot is the provider state folder: --state's, or the per-user one.
@@ -305,8 +308,7 @@ changes no ACL, record or selection. activate installs V's engine files,
 stages V's paired backends into V's own cache (from the named archives, or
 from the bound version's folder when the pairing names the same build),
 writes V's config folder, checks the private model's revision and selects V
-last; it is idempotent. retire removes V's cache, config folder and engine-file
-records; it refuses the selected version and exits 3 while a launch holds V.
+last; it is idempotent. retire is unavailable in this version.
 A refusal exits 2; any other failure exits 1.
 
 ` + rootOptionsUsage
@@ -367,13 +369,7 @@ func packageCommand(ctx context.Context, root string, args []string, out, usage 
 		}
 		return encoder.Encode(setup.PackageActivationReply{Version: 1, OK: true, ActiveVersion: version})
 	default:
-		if err := setup.RetirePackage(ctx, root, version); err != nil {
-			return err
-		}
-		return encoder.Encode(struct {
-			Version int  `json:"version"`
-			OK      bool `json:"ok"`
-		}{1, true})
+		return setup.RetirePackage(ctx, root, version)
 	}
 }
 
@@ -497,41 +493,45 @@ func writeVerifiedSetup(out io.Writer) error {
 	return json.NewEncoder(out).Encode(setup.VerificationReply{Version: 1, Verified: verified})
 }
 
-func serveInstalled(endpoint string) {
-	if err := checkServeEndpoint(endpoint); err != nil {
-		fail(err)
+func serveInstalled(endpoint string, roots rootOptions) error {
+	if err := checkServeEndpoint(roots["--state"], endpoint); err != nil {
+		return err
+	}
+	leaseEndpoint, err := roots.applyForServe()
+	if err != nil {
+		return err
 	}
 	root, err := providerRoot()
 	if err != nil {
-		fail(err)
+		return err
 	}
 	selected, err := setup.Read(setup.SelectionPath(root))
 	if err != nil {
-		fail(fmt.Errorf("choose Lemonade and a model in Abstraction Panel: %w", err))
+		return fmt.Errorf("choose Lemonade and a model in Abstraction Panel: %w", err)
 	}
 	self, err := os.Executable()
 	if err != nil {
-		fail(err)
+		return err
 	}
 	cfg, err := setup.Resolve(selected, self, root)
 	if err != nil {
-		fail(err)
+		return err
 	}
 	if endpoint != "" {
 		bound, err := installedEndpoint(endpoint)
 		if err != nil {
-			fail(err)
+			return err
 		}
 		cfg.Endpoint = bound
 	}
-	serve(cfg, root)
+	return serveProvider(cfg, root, leaseEndpoint)
 }
 
 // checkServeEndpoint refuses serve --endpoint with --state: an isolated
 // install serves at the endpoint its state folder derives (setup.Resolve),
 // and the installed declaration's endpoint stays the per-user install's.
-func checkServeEndpoint(endpoint string) error {
-	if stateRoot != "" && endpoint != "" {
+func checkServeEndpoint(state, endpoint string) error {
+	if state != "" && endpoint != "" {
 		return fmt.Errorf("%w: serve --endpoint names the installed provider's endpoint; with --state the endpoint derives from the state folder", setup.ErrSelection)
 	}
 	return nil
@@ -662,15 +662,21 @@ func parseConfigure(args []string, out io.Writer) (configureRequest, error) {
 	return r, nil
 }
 
-func configure(args []string) {
-	root, err := providerRoot()
+func configure(args []string, roots rootOptions) {
+	r, err := parseConfigure(args, os.Stderr)
+	if errors.Is(err, flag.ErrHelp) {
+		return
+	}
 	if err != nil {
 		fail(err)
 	}
-	r, err := parseConfigure(args, os.Stderr)
-	if errors.Is(err, flag.ErrHelp) {
-		os.Exit(0)
+	if err := programfiles.RefuseElevated(); err != nil {
+		fail(err)
 	}
+	if err := roots.apply(); err != nil {
+		fail(err)
+	}
+	root, err := providerRoot()
 	if err != nil {
 		fail(err)
 	}
@@ -707,7 +713,7 @@ func unlockEngine(out io.Writer) error {
 	return nil
 }
 
-func advanced(args []string) {
+func advanced(args []string, roots rootOptions) error {
 	var cfg provider.Config
 	var runtimes, models string
 	flags := flag.NewFlagSet("advanced", flag.ExitOnError)
@@ -721,10 +727,10 @@ func advanced(args []string) {
 	flags.StringVar(&cfg.Server.ConfigDir, "config-dir", "", "private Lemonade configuration directory")
 	flags.IntVar(&cfg.Server.Port, "port", 0, "private loopback port")
 	flags.StringVar(&models, "models", "", "comma-separated approved Lemonade model IDs")
-	flags.DurationVar(&cfg.Server.Ready, "ready-timeout", 30*time.Second, "Lemonade readiness deadline")
+	flags.DurationVar(&cfg.Server.Ready, "ready-timeout", server.ServerReady, "Lemonade readiness deadline when the start's caller carries none")
 	flags.Int64Var(&cfg.Amount, "card-bytes", 0, "card lease admission estimate in bytes (default: the declared models' pinned sizes)")
 	if err := flags.Parse(args); err != nil {
-		fail(err)
+		return err
 	}
 	if runtimes != "" {
 		cfg.RuntimePrograms = strings.Split(runtimes, ",")
@@ -732,28 +738,46 @@ func advanced(args []string) {
 	if models != "" {
 		cfg.Server.Models = strings.Split(models, ",")
 	}
-	serve(cfg, "")
+	leaseEndpoint, err := roots.applyForServe()
+	if err != nil {
+		return err
+	}
+	return serveProvider(cfg, "", leaseEndpoint)
 }
 
-// serve runs the provider with its card lease taken through the resource
-// service at its default endpoint (ABSTRACTION_RESOURCE_ENDPOINT, or the
-// installed runtime's) and its GPU fault handling, whose quarantine is kept
-// in state.
+// captureRuntimeEndpoint retains the optional runtime endpoint for the server.
 func captureRuntimeEndpoint(cfg *provider.Config) {
 	cfg.Server.RuntimeEndpoint, _ = bootstrap.DevelopmentEndpoint(cfg.Server.RuntimeEndpoint)
 }
 
-func serve(cfg provider.Config, state string) {
-	if err := serveProvider(cfg, state); err != nil {
-		fail(err)
+// applyForServe checks the required lease locator before preparing folders.
+func (roots rootOptions) applyForServe() (string, error) {
+	endpoint, err := resourceEndpoint()
+	if err != nil {
+		return "", err
 	}
+	if err := roots.apply(); err != nil {
+		return "", err
+	}
+	return endpoint, nil
 }
 
-func serveProvider(cfg provider.Config, state string) error {
+func resourceEndpoint() (string, error) {
+	if endpoint := os.Getenv("ABSTRACTION_RESOURCE_ENDPOINT"); endpoint != "" {
+		return endpoint, nil
+	}
+	endpoint, err := bootstrap.InstalledEndpoint("resource-table-v1")
+	if err != nil {
+		return "", fmt.Errorf("resource endpoint: %w", err)
+	}
+	return endpoint, nil
+}
+
+func serveProvider(cfg provider.Config, state, leaseEndpoint string) error {
 	captureRuntimeEndpoint(&cfg)
 	report := func(err error) { fmt.Fprintln(os.Stderr, "lemonaded:", err) }
 	cfg.OnError = report
-	cfg.Leases = resource.Discover()
+	cfg.Leases = resource.NewWithTransport(listen.FrameClient{Endpoint: leaseEndpoint})
 	handler, closeDiagnostics := resolvedDiagnostics("lemonaded")
 	defer closeDiagnostics()
 	gpu, err := newGPUGuard(state, os.Stderr, report, slog.New(handler))

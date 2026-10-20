@@ -64,7 +64,7 @@ func (s *Server) chatReadyLocked() error {
 		}
 		return chatRefusal("load-options", "%v", err)
 	}
-	if err := validateEnvironment(s.launchEnv, s.launched.RuntimeEndpoint); err != nil {
+	if err := validateEnvironment(s.launchEnv, s.launched.TempDir, s.launched.RuntimeEndpoint); err != nil {
 		return chatRefusal("environment", "%v", err)
 	}
 	return nil

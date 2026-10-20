@@ -13,8 +13,11 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/openabstractions/abstraction-provider-lemonade/go/server"
 )
 
 func TestPackageManifestHashes(t *testing.T) {
@@ -57,7 +60,7 @@ func TestApprovedVulkanBackendRequiresPinnedFiles(t *testing.T) {
 	}
 }
 
-func TestInterruptedBackendStageRequiresExplicitRecovery(t *testing.T) {
+func TestInterruptedBackendStageAndArchiveStayAfterRefusal(t *testing.T) {
 	cache := filepath.Join(t.TempDir(), "cache")
 	parent := filepath.Dir(backendDir(cache))
 	if err := os.MkdirAll(parent, 0700); err != nil {
@@ -78,7 +81,7 @@ func TestInterruptedBackendStageRequiresExplicitRecovery(t *testing.T) {
 		t.Fatalf("interrupted stage passed: %v", err)
 	}
 	if err := StageApprovedVulkanBackend(context.Background(), cache, filepath.Join(parent, "missing.zip"), nil, false); !errors.Is(err, ErrSelection) {
-		t.Fatalf("unapproved cleanup accepted: %v", err)
+		t.Fatalf("missing archive accepted: %v", err)
 	}
 	for _, path := range []string{archiveTemp, stageTemp, unrelated} {
 		if _, err := os.Lstat(path); err != nil {
@@ -89,8 +92,8 @@ func TestInterruptedBackendStageRequiresExplicitRecovery(t *testing.T) {
 		t.Fatalf("invalid archive accepted after explicit recovery: %v", err)
 	}
 	for _, path := range []string{archiveTemp, stageTemp} {
-		if _, err := os.Lstat(path); !os.IsNotExist(err) {
-			t.Fatalf("owned residue remains: %s: %v", path, err)
+		if _, err := os.Lstat(path); err != nil {
+			t.Fatalf("an interrupted attempt changed: %s: %v", path, err)
 		}
 	}
 	if _, err := os.Lstat(unrelated); err != nil {
@@ -134,8 +137,45 @@ func TestConcurrentReplacementCannotDeleteLiveBackendStage(t *testing.T) {
 	if err := <-secondDone; !errors.Is(err, ErrSelection) {
 		t.Fatalf("invalid archive accepted: %v", err)
 	}
-	if _, err := os.Lstat(stage); !os.IsNotExist(err) {
-		t.Fatalf("explicit recovery left stage: %v", err)
+	if _, err := os.Lstat(stage); err != nil {
+		t.Fatalf("a refused explicit replacement changed the stage: %v", err)
+	}
+}
+
+func TestLongBackendPathPublishesBothAnArchiveAndASeed(t *testing.T) {
+	current := server.Packages[0]
+	reviewed := current.LlamaBackend
+	longest := ""
+	for _, candidate := range []server.BackendManifest{current.LlamaBackend, current.SDBackend} {
+		for _, file := range candidate.Required() {
+			path := filepath.Join(candidate.Family, candidate.Variant, file.Name)
+			if len(path) > len(longest) {
+				reviewed, longest = candidate, path
+			}
+		}
+	}
+	file := filepath.Base(longest)
+	a, archive := fixtureArchive(t, map[string]string{file: "reviewed fixture"})
+	a.manifest.Family, a.manifest.Variant = reviewed.Family, reviewed.Variant
+	a.manifest.Version = reviewed.Version
+	root := filepath.Join(t.TempDir(), strings.Repeat("a", 120), strings.Repeat("b", 120), "OpenAbstractions", "providers", "lemonade")
+	from := CacheDirFor(root, "fixture-predecessor")
+	to := CacheDirFor(root, current.Version)
+	if len(a.manifest.Dir(to)) <= 260 {
+		t.Fatal("the fixture does not exercise a long Windows move")
+	}
+	if err := stageBackend(t.Context(), a, from, archive, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	bound := current
+	bound.LlamaBackend = a.manifest
+	if err := seedBackend(t.Context(), from, to, a.manifest, bound); err != nil {
+		t.Fatal(err)
+	}
+	for _, cache := range []string{from, to} {
+		if err := server.VerifyBackendDir(a.manifest.Dir(cache), a.manifest); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 

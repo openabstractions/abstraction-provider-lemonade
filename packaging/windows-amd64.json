@@ -34,6 +34,43 @@
     "qualified_backend": "sd-cpp/vulkan/master-843-462d675",
     "qualified_backend_program_sha256": "e45bbbe59f30746a7933c63c400a00996b8a3059335bae878b11bbdc555dceae"
   },
+  "oa_build": {
+    "producer": "openabstractions",
+    "version": "2026.39.1+oa.0.9.0",
+    "tag": "v2026.39.1+oa.0.9.0",
+    "release_tag": "v0.9.0",
+    "source_commit": "6ce82052b69c5ffd9157ed102b739d180cdc24a5",
+    "source_url": "https://github.com/lemonade-sdk/lemonade/commit/6ce82052b69c5ffd9157ed102b739d180cdc24a5",
+    "producer_source": {
+      "repository": "openabstractions/abstractions",
+      "commit": "777919188ef7e35b58cc07f1b90a6cc13fa5e78c",
+      "recipe": "adopters/lemonade/build_native.py",
+      "profile": "ordinary-provider"
+    },
+    "redist_source": {
+      "repository": "openabstractions/redist",
+      "commit": "0dbaeb047ac53dcc32d202a39e7047141bcc3f2b"
+    },
+    "libwebsockets_sender_patch_sha256": "4bd035362d2502cbb8e1a973c9cc7299d773cdde7d74736f3c6900e2de5d627d",
+    "upstream_source_archive": {
+      "sha256": "30f2d9c7639fb527d0f9a40b318c4ec0bc7dcb3dabed11ff1331a3d9b79d5642",
+      "bytes": 4311683,
+      "name": "lemonade-2026.39.1.tar.gz"
+    },
+    "producer_receipt_sha256": "837bf3a97eb2ee7191465fad99b8382db4599d5f3bc430c195b6a9aa8870b16c",
+    "asset": "lemonade-embeddable-2026.39.1-oa-0.9.0-windows-x64.zip",
+    "url": "https://github.com/openabstractions/redist/releases/download/v0.9.0/lemonade-embeddable-2026.39.1-oa-0.9.0-windows-x64.zip",
+    "archive_sha256": "87c17d68d73bc197c8716d3311d05495d81d9bd6b650d17c0f80a9a14e1fa77e",
+    "archive_size_bytes": 5370219,
+    "archive_root": "lemonade-embeddable-2026.39.1-windows-x64",
+    "program": "lemond.exe",
+    "program_sha256": "0c1477fa009590fa0621a156f5594e86804e6002cd96b2c25fdf3e80b7418f45",
+    "program_signature": "NotSigned",
+    "license": "Apache-2.0",
+    "license_file": "LICENSE",
+    "install_root_template": "%LOCALAPPDATA%/OpenAbstractions/apps/lemonade/v2026.39.1+oa.0.9.0",
+    "selection_id": "lemonade-embeddable-v2026.39.1+oa.0.9.0-windows-amd64"
+  },
   "known_packages": [
     {
       "version": "v2026.39.1",
@@ -42,6 +79,18 @@
       "archive_root": "lemonade-embeddable-2026.39.1-windows-x64",
       "program": "lemond.exe",
       "program_sha256": "4a62f8193799eb6d0cc28975bcc72338bd6cc795e6f9d977c3012cc2adcc8df7",
+      "backend_archive_sha256": "b9248856707de2e125538ede8a7dc71a9d800bba67e469e60881dae2a5a1c0a2",
+      "sd_backend": "sd-cpp/vulkan/master-843-462d675",
+      "llamacpp_backend": "llamacpp/vulkan/b10825",
+      "model_revision": "5f526678002e43af5551dadb73ce2e8c91b43afe"
+    },
+    {
+      "version": "v2026.39.1+oa.0.9.0",
+      "selection_id": "lemonade-embeddable-v2026.39.1+oa.0.9.0-windows-amd64",
+      "archive_sha256": "87c17d68d73bc197c8716d3311d05495d81d9bd6b650d17c0f80a9a14e1fa77e",
+      "archive_root": "lemonade-embeddable-2026.39.1-windows-x64",
+      "program": "lemond.exe",
+      "program_sha256": "0c1477fa009590fa0621a156f5594e86804e6002cd96b2c25fdf3e80b7418f45",
       "backend_archive_sha256": "b9248856707de2e125538ede8a7dc71a9d800bba67e469e60881dae2a5a1c0a2",
       "sd_backend": "sd-cpp/vulkan/master-843-462d675",
       "llamacpp_backend": "llamacpp/vulkan/b10825",

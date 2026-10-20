@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
@@ -13,7 +14,160 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/openabstractions/abstraction-facade/go/supervision"
+	"github.com/openabstractions/abstraction-provider-lemonade/go/internal/launch"
+	"github.com/openabstractions/abstraction-resource/go/holder"
 )
+
+func TestFailedStartOwnsOnlyTheRetainedLaunch(t *testing.T) {
+	proc := &supervision.Process{}
+	exited := make(chan struct{})
+	waitErr := errors.New("fixture tree exit unconfirmed")
+	close(exited)
+	s := &Server{proc: proc, exited: exited, waitErr: waitErr}
+	if err := s.Start(t.Context()); !errors.Is(err, ErrUnavailable) {
+		t.Fatal("previous unconfirmed launch was accepted", err)
+	} else if _, transferred := err.(*launch.Failure); transferred {
+		t.Fatal("a pre-start refusal transferred the previous launch")
+	}
+	s.mu.Lock()
+	err := s.failedStartLocked(proc, exited, s.exitedBeforeReadyLocked())
+	s.mu.Unlock()
+	failure, ok := err.(*launch.Failure)
+	if !ok || !errors.Is(failure, waitErr) {
+		t.Fatal("unconfirmed launch did not carry its own failure", err)
+	}
+	if owner := failure.Owned; owner.PID() != 0 || owner.Alive() || owner.Stop() || owner.(holder.ExitConfirmer).ExitConfirmed() {
+		t.Fatal("unconfirmed launch was bound or stopped")
+	}
+
+	// An in-flight wait can confirm this occurrence after the failed start.
+	exited = make(chan struct{})
+	s = &Server{proc: proc, exited: exited}
+	s.mu.Lock()
+	failure = s.failedStartLocked(proc, exited, waitErr).(*launch.Failure)
+	s.mu.Unlock()
+	close(exited)
+	if owner := failure.Owned; !owner.Stop() || !owner.(holder.ExitConfirmer).ExitConfirmed() {
+		t.Fatal("confirmed launch still held")
+	}
+	// The signal target cannot follow a later occurrence, even when it has
+	// the same numeric PID. A fresh channel identifies the new launch here.
+	successor := make(chan struct{})
+	close(successor)
+	s.proc, s.exited = proc, successor
+	if !failure.Owned.Stop() || failure.Owned.Alive() || s.proc != proc || s.exited != successor {
+		t.Fatal("old custody changed the later occurrence")
+	}
+}
+
+func TestStartRechecksReadinessAfterSocketVerification(t *testing.T) {
+	proc := &supervision.Process{}
+	waitErr := errors.New("fixture tree exit unconfirmed during socket verification")
+	t.Run("unconfirmed exit", func(t *testing.T) {
+		exited := make(chan struct{})
+		s := &Server{proc: proc, exited: exited}
+		var verified *supervision.Process
+		s.mu.Lock()
+		err := s.finishStartLocked(t.Context(), proc, exited, func(checked *supervision.Process) error {
+			verified = checked
+			s.waitErr = waitErr
+			close(exited)
+			return nil
+		})
+		s.mu.Unlock()
+		failure, ok := err.(*launch.Failure)
+		if !ok || !errors.Is(err, waitErr) || failure.Owned.PID() != 0 || s.ready || verified != proc || s.proc != proc || s.exited != exited {
+			t.Fatal("socket result lost the unconfirmed occurrence or its cause", err)
+		}
+	})
+	t.Run("canceled budget", func(t *testing.T) {
+		ready, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		exited := make(chan struct{})
+		s := &Server{proc: proc, exited: exited}
+		s.mu.Lock()
+		err := s.finishStartLocked(ready, proc, exited, func(*supervision.Process) error {
+			cancel()
+			close(exited)
+			return nil
+		})
+		s.mu.Unlock()
+		_, held := err.(*launch.Failure)
+		if !errors.Is(err, context.Canceled) || held || s.ready || s.proc != nil {
+			t.Fatal("canceled start published readiness or retained a confirmed exit", err)
+		}
+	})
+}
+
+func TestCloseStopsOnlyTheLaunchWhoseStartItCanceled(t *testing.T) {
+	for _, successor := range []bool{false, true} {
+		name := "same launch"
+		if successor {
+			name = "later launch"
+		}
+		t.Run(name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), fixtureReady(t))
+			defer cancel()
+			proc := &supervision.Process{}
+			exited, started, canceled := make(chan struct{}), make(chan struct{}), make(chan struct{})
+			close(exited)
+			s := &Server{proc: proc, exited: exited, starting: true, startDone: started, startCancel: func() { close(canceled) }}
+			result := make(chan error, 1)
+			go func() { result <- s.Close() }()
+			select {
+			case <-canceled:
+			case <-ctx.Done():
+				close(started)
+				t.Fatal("Close did not cancel its start", ctx.Err())
+			}
+			s.mu.Lock()
+			s.starting, s.startDone, s.startCancel = false, nil, nil
+			if successor {
+				s.exited = make(chan struct{})
+				close(s.exited)
+			}
+			current := s.exited
+			close(started)
+			s.mu.Unlock()
+			select {
+			case err := <-result:
+				if err != nil {
+					t.Fatal("Close failed", err)
+				}
+			case <-ctx.Done():
+				t.Fatal("Close did not join the canceled start", ctx.Err())
+			}
+			if successor {
+				if s.proc != proc || s.exited != current {
+					t.Fatal("Close cleared the later launch")
+				}
+			} else if s.proc != nil || s.exited != nil {
+				t.Fatal("Close left its own confirmed launch")
+			}
+		})
+	}
+}
+
+// fixtureReady is a fixture's readiness budget: the invoking test's remaining
+// deadline, within the five minutes New accepts. The fixture engine is a fresh
+// copy of the test binary, and its first launch on a loaded machine takes from
+// under a second to half a minute.
+func fixtureReady(t *testing.T) time.Duration {
+	t.Helper()
+	budget := 5 * time.Minute
+	if deadline, ok := t.Deadline(); ok {
+		if remaining := time.Until(deadline); remaining < budget {
+			budget = remaining
+		}
+	}
+	if budget <= 0 {
+		t.Fatal("the test's deadline ended before its fixture started")
+	}
+	return budget
+}
 
 func TestTransportDiagnosticsDistinguishLaunchedFrontEndAndBackendPlan(t *testing.T) {
 	var log bytes.Buffer
@@ -39,7 +193,7 @@ func TestTransportDiagnosticsDistinguishLaunchedFrontEndAndBackendPlan(t *testin
 			t.Fatal(entry)
 		}
 		if entry["engine"] == "lemond" {
-			if entry["scope"] != "launched" {
+			if entry["scope"] != "launched" || entry["deny"] != "none" || entry["deny_reason"] != lemondUndenied {
 				t.Fatal(entry)
 			}
 		} else if entry["scope"] != "adopter-plan" {
@@ -65,12 +219,13 @@ func TestSelectedRuntimeEnvironment(t *testing.T) {
 	windowsLaunch(t)
 	t.Setenv("ABSTRACTION_RUNTIME_ENDPOINT", "stale-ambient")
 	keys := launchKeys{api: "api", admin: "admin"}
+	temp := t.TempDir()
 	for _, selected := range []string{"", `\\.\pipe\private-runtime`} {
-		env, e := childEnvironment(`C:\Windows`, t.TempDir(), keys, selected)
+		env, e := childEnvironment(`C:\Windows`, temp, keys, selected)
 		if e != nil {
 			t.Fatal(e)
 		}
-		if e = validateEnvironment(env, selected); e != nil {
+		if e = validateEnvironment(env, temp, selected); e != nil {
 			t.Fatal(e)
 		}
 		for _, item := range env {
@@ -79,22 +234,22 @@ func TestSelectedRuntimeEnvironment(t *testing.T) {
 			}
 		}
 		if selected == "" {
-			if e = validateEnvironment(append(slices.Clone(env), "ABSTRACTION_RUNTIME_ENDPOINT=other"), selected); e == nil {
+			if e = validateEnvironment(append(slices.Clone(env), "ABSTRACTION_RUNTIME_ENDPOINT=other"), temp, selected); e == nil {
 				t.Fatal("unconfigured route admitted")
 			}
 			continue
 		}
 		for _, bad := range []string{"ABSTRACTION_RUNTIME_ENDPOINT=other", "abstraction_runtime_endpoint=" + selected, "ABSTRACTION_LOG_SERVICE=other"} {
-			if e = validateEnvironment(append(slices.Clone(env), bad), selected); e == nil {
+			if e = validateEnvironment(append(slices.Clone(env), bad), temp, selected); e == nil {
 				t.Fatal("extra routing admitted", bad)
 			}
 		}
 		without := slices.DeleteFunc(slices.Clone(env), func(s string) bool { return strings.HasPrefix(s, "ABSTRACTION_RUNTIME_ENDPOINT=") })
-		if e = validateEnvironment(without, selected); e == nil {
+		if e = validateEnvironment(without, temp, selected); e == nil {
 			t.Fatal("missing route admitted")
 		}
 		wrong := append(without, "ABSTRACTION_RUNTIME_ENDPOINT=other")
-		if e = validateEnvironment(wrong, selected); e == nil {
+		if e = validateEnvironment(wrong, temp, selected); e == nil {
 			t.Fatal("wrong route admitted")
 		}
 		cfg := planConfig(t)
@@ -106,7 +261,7 @@ func TestSelectedRuntimeEnvironment(t *testing.T) {
 		if replacement.RuntimeEndpoint != selected {
 			t.Fatal("binding discarded route")
 		}
-		running := &Server{cfg: Config{chatBackend: LlamaCppVulkanB10825, ModelsDir: t.TempDir(), RuntimeEndpoint: "later-config"}, launched: Config{LlamaBackend: LlamaCppVulkanB10825, RuntimeEndpoint: selected}, llamaHeld: true, launchEnv: env}
+		running := &Server{cfg: Config{chatBackend: LlamaCppVulkanB10825, ModelsDir: t.TempDir(), RuntimeEndpoint: "later-config", TempDir: t.TempDir()}, launched: Config{LlamaBackend: LlamaCppVulkanB10825, RuntimeEndpoint: selected, TempDir: temp}, llamaHeld: true, launchEnv: env}
 		if e = running.chatReadyLocked(); e != nil {
 			t.Fatal(e)
 		}
@@ -135,7 +290,7 @@ func TestChildEnvironmentIsBuiltFromNothing(t *testing.T) {
 		"LLAMA_ARG_HOST": "0.0.0.0", "LLAMA_ARG_RPC": "192.0.2.1:50052", "LLAMA_CACHE": `C:\llama`,
 		"HTTP_PROXY": "http://proxy.invalid:8080", "HTTPS_PROXY": "http://proxy.invalid:8080", "ALL_PROXY": "socks5://proxy.invalid",
 		"NO_PROXY": "*", "OPENAI_API_KEY": "sk-user", "ROCM_PATH": `C:\planted\rocm`, "VK_ICD_FILENAMES": `C:\planted\icd.json`,
-		"SystemRoot": `C:\planted`, "PATH": `C:\planted;C:\Windows\System32`,
+		"SystemRoot": `C:\planted`, "PATH": `C:\planted;C:\Windows\System32`, "USERPROFILE": `C:\planted\profile`,
 	} {
 		t.Setenv(name, value)
 	}
@@ -154,7 +309,8 @@ func TestChildEnvironmentIsBuiltFromNothing(t *testing.T) {
 	want := []string{
 		"LEMONADE_ADMIN_API_KEY=" + keys.admin, "LEMONADE_API_KEY=" + keys.api,
 		`PATH=C:\Windows\System32;C:\Windows;C:\Windows\System32\Wbem`,
-		"SystemDrive=C:", `SystemRoot=C:\Windows`, "TEMP=" + temp, "TMP=" + temp, `windir=C:\Windows`,
+		"SystemDrive=C:", `SystemRoot=C:\Windows`, "TEMP=" + temp, "TMP=" + temp,
+		"USERPROFILE=" + temp, `windir=C:\Windows`,
 	}
 	if !slices.Equal(plan.Env, want) {
 		// Names only: a failing run must not print the inherited values.
@@ -165,9 +321,21 @@ func TestChildEnvironmentIsBuiltFromNothing(t *testing.T) {
 		}
 		t.Fatalf("child environment names %q differ from the allow-list", names)
 	}
-	for _, bad := range []string{"HF_TOKEN=x", "LEMONADE_SDCPP_VULKAN_BIN=x", "LLAMA_ARG_HOST=0.0.0.0", "HTTPS_PROXY=x", "OPENAI_API_KEY=x"} {
-		if err := validateEnvironment(append(slices.Clone(want), bad), ""); !errors.Is(err, ErrForbiddenEnvironment) {
-			t.Fatalf("%s accepted: %v", bad, err)
+	for _, bad := range []string{"HF_TOKEN=x", "LEMONADE_SDCPP_VULKAN_BIN=x", "LLAMA_ARG_HOST=0.0.0.0", "HTTPS_PROXY=x", "OPENAI_API_KEY=x", "USERPROFILE=" + temp} {
+		if err := validateEnvironment(append(slices.Clone(want), bad), temp, ""); !errors.Is(err, ErrForbiddenEnvironment) {
+			name, _, _ := strings.Cut(bad, "=")
+			t.Fatalf("surplus %s accepted: %v", name, err)
+		}
+	}
+	withoutProfile := slices.DeleteFunc(slices.Clone(want), func(item string) bool {
+		return strings.HasPrefix(item, "USERPROFILE=")
+	})
+	if err := validateEnvironment(withoutProfile, temp, ""); !errors.Is(err, ErrForbiddenEnvironment) {
+		t.Fatalf("missing private profile accepted: %v", err)
+	}
+	for _, bad := range []string{"USERPROFILE=" + filepath.Join(temp, "other"), "userprofile=" + temp} {
+		if err := validateEnvironment(append(slices.Clone(withoutProfile), bad), temp, ""); !errors.Is(err, ErrForbiddenEnvironment) {
+			t.Fatalf("changed private profile accepted: %v", err)
 		}
 	}
 }
@@ -187,7 +355,7 @@ func TestForbiddenEngineEnvironmentRefusedWhateverTheAllowList(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := validateEnvironment(base, ""); err != nil {
+	if err := validateEnvironment(base, temp, ""); err != nil {
 		t.Fatalf("reviewed environment refused: %v", err)
 	}
 	for _, name := range []string{
@@ -196,7 +364,7 @@ func TestForbiddenEngineEnvironmentRefusedWhateverTheAllowList(t *testing.T) {
 	} {
 		upper := strings.ToUpper(name)
 		childEnvironmentNames[upper] = true
-		err := validateEnvironment(append(slices.Clone(base), name+"=x"), "")
+		err := validateEnvironment(append(slices.Clone(base), name+"=x"), temp, "")
 		delete(childEnvironmentNames, upper)
 		if !errors.Is(err, ErrForbiddenEnvironment) {
 			t.Fatalf("%s accepted once allow-listed: %v", name, err)

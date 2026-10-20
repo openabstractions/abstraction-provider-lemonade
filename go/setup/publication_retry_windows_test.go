@@ -1,13 +1,21 @@
 package setup
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
+
+	"github.com/openabstractions/abstraction-identity/go/recordfile"
 
 	"golang.org/x/sys/windows"
 )
+
+// neverReleasedBudget ends a scenario whose hold is never released. It bounds
+// no product speed: the retry stops when the context ends, whatever its length.
+const neverReleasedBudget = 200 * time.Millisecond
 
 func TestStageSpeechModelRenameRetriesWindowsSharing(t *testing.T) {
 	for _, scenario := range []struct {
@@ -30,9 +38,11 @@ func TestStageSpeechModelRenameRetriesWindowsSharing(t *testing.T) {
 
 			calls := 0
 			var denied error
-			err := retryPublicationRename(t.Context(), func() error {
+			saved := renameModel
+			t.Cleanup(func() { renameModel = saved })
+			renameModel = func(from, to string) error {
 				calls++
-				err := os.Rename(stage, target)
+				err := saved(from, to)
 				if scenario.releaseOn == 0 || calls <= scenario.releaseOn {
 					if !sharingDenied(err) {
 						t.Fatalf("rename with an open reader: %v", err)
@@ -43,14 +53,21 @@ func TestStageSpeechModelRenameRetriesWindowsSharing(t *testing.T) {
 					release()
 				}
 				return err
-			})
+			}
+			ctx := t.Context()
+			if scenario.releaseOn == 0 {
+				var cancel context.CancelFunc
+				ctx, cancel = context.WithTimeout(ctx, neverReleasedBudget)
+				defer cancel()
+			}
+			err := publishModelFolder(ctx, root, stage, target, false, nil)
 			present, absent := stage, target
 			if scenario.releaseOn != 0 {
 				if err != nil || calls <= scenario.releaseOn {
 					t.Fatalf("rename after reader released: %d tries, %v", calls, err)
 				}
 				present, absent = target, stage
-			} else if err != denied || calls != 5 {
+			} else if !errors.Is(err, modelPathCause(denied)) || calls < 2 {
 				t.Fatalf("persistent refusal: %d tries, %v, want %v", calls, err, denied)
 			}
 			if data, err := os.ReadFile(filepath.Join(present, "weight")); err != nil || string(data) != "fixture" {
@@ -82,8 +99,14 @@ func TestRegistryAtomicRenameRetriesWindowsSharing(t *testing.T) {
 
 			calls := 0
 			var denied error
+			ctx := t.Context()
+			if scenario.releaseOn == 0 {
+				var cancel context.CancelFunc
+				ctx, cancel = context.WithTimeout(ctx, neverReleasedBudget)
+				defer cancel()
+			}
 			err := writeAtomicWithRetry(registry, next, func(publish func() error) error {
-				return retryPublicationRename(t.Context(), func() error {
+				return recordfile.RetryHeld(ctx, registry, func() error {
 					calls++
 					err := publish()
 					if scenario.releaseOn == 0 || calls <= scenario.releaseOn {
@@ -104,7 +127,7 @@ func TestRegistryAtomicRenameRetriesWindowsSharing(t *testing.T) {
 					t.Fatalf("registry rename after reader released: %d tries, %v", calls, err)
 				}
 				want = next
-			} else if err != denied || calls != 5 {
+			} else if !errors.Is(err, denied) || calls < 2 {
 				t.Fatalf("persistent registry refusal: %d tries, %v, want %v", calls, err, denied)
 			}
 			if got, err := os.ReadFile(registry); err != nil || string(got) != string(want) {

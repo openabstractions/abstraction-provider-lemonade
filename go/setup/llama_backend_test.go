@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"testing"
@@ -149,7 +150,15 @@ func TestConfigureStagingReplacesAnotherLlamaBuild(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(stale, "version.txt"), []byte("b10723\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := stageBackends(context.Background(), cache, []stagedArchive{{sd, sdZip}, {llama, llamaZip}}, true, verify); err != nil {
+	err := stageBackends(context.Background(), cache, []stagedArchive{{sd, sdZip}, {llama, llamaZip}}, true, verify)
+	if runtime.GOOS != "windows" {
+		contents, readErr := os.ReadFile(filepath.Join(stale, "version.txt"))
+		if !errors.Is(err, ErrSelection) || readErr != nil || string(contents) != "b10723\n" {
+			t.Fatalf("the stale Unix tree changed or was accepted for replacement: %q, %v, %v", contents, readErr, err)
+		}
+		return
+	}
+	if err != nil {
 		t.Fatalf("the other build blocked its replacement: %v", err)
 	}
 	if err := verify(cache); err != nil {

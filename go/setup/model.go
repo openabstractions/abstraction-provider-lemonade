@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -121,18 +122,15 @@ func probeBF16(ctx context.Context, root, configDir string, locked func(string) 
 	if err := checkPinFormats(pins); err != nil {
 		return false, err
 	}
-	residue, err := ownedModelStaging(root, configDir)
+	modelRoot := filepath.Join(root, "engine-models", modelRepositoryFolder)
+	snapshot := filepath.Join(modelRoot, "snapshots", approvedRevision, "split_files")
+	live, err := liveModelFolder(snapshot)
 	if err != nil {
 		return false, err
 	}
-	if len(residue) != 0 {
-		return false, fmt.Errorf("%w: incomplete private model staging", ErrSelection)
-	}
-	modelRoot := filepath.Join(root, "engine-models", modelRepositoryFolder)
-	snapshot := filepath.Join(modelRoot, "snapshots", approvedRevision, "split_files")
 	refs := filepath.Join(modelRoot, "refs", "main")
 	configPath, registryPath := filepath.Join(configDir, "config.json"), filepath.Join(configDir, "user_models.json")
-	paths := []string{snapshot, refs, configPath, registryPath}
+	paths := []string{refs, configPath, registryPath}
 	present := 0
 	for _, path := range paths {
 		if _, err := os.Lstat(path); err == nil {
@@ -141,10 +139,10 @@ func probeBF16(ctx context.Context, root, configDir string, locked func(string) 
 			return false, err
 		}
 	}
-	if present == 0 {
+	if !live && present == 0 {
 		return false, nil
 	}
-	if present != len(paths) {
+	if !live || present != len(paths) {
 		return false, fmt.Errorf("%w: partial private model setup", ErrSelection)
 	}
 	revision, err := os.ReadFile(refs)
@@ -203,7 +201,7 @@ func installedModelRevision(root string) (string, error) {
 
 // stageBF16 moves the private model's downloads into place, verifies them
 // and writes p's config folder.
-func stageBF16(ctx context.Context, root string, p server.Package, pins []weightPin, progress func(done, total int64) error, replace bool) error {
+func stageBF16(ctx context.Context, root string, p server.Package, pins []weightPin, progress func(done, total int64) error, replace bool) (err error) {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -219,23 +217,21 @@ func stageBF16(ctx context.Context, root string, p server.Package, pins []weight
 	if p.ModelRevision != approvedRevision {
 		return fmt.Errorf("%w: Lemonade %s was tested with model revision %s, and setup stages %s", ErrSelection, p.Version, p.ModelRevision, approvedRevision)
 	}
-	configDir := ConfigDirFor(root, p.Version)
-	residue, err := ownedModelStaging(root, configDir)
+	if err := checkModelFolders(root); err != nil {
+		return err
+	}
+	modelsDir := modelsDirFor(root)
+	modelRoot := filepath.Join(modelsDir, modelRepositoryFolder)
+	snapshot := filepath.Join(modelRoot, "snapshots", approvedRevision, "split_files")
+	live, err := liveModelFolder(snapshot)
 	if err != nil {
 		return err
 	}
-	if len(residue) != 0 && !replace {
-		return fmt.Errorf("%w: incomplete private model staging requires --replace-private-model", ErrSelection)
+	// Only the pending downloads of an earlier stage are recovered.
+	if err := recoverPlacements(root); err != nil {
+		return err
 	}
-	if replace {
-		for _, path := range residue {
-			if err := os.RemoveAll(path); err != nil {
-				return err
-			}
-		}
-	}
-	modelRoot := filepath.Join(root, "engine-models", modelRepositoryFolder)
-	snapshot := filepath.Join(modelRoot, "snapshots", approvedRevision, "split_files")
+	configDir := ConfigDirFor(root, p.Version)
 	if !replace {
 		// A re-run over a staged model that verifies keeps it, as the
 		// backend stage keeps a verified backend: configure then reaches
@@ -259,19 +255,12 @@ func stageBF16(ctx context.Context, root string, p server.Package, pins []weight
 			}
 		}
 	}
-	var sourceBytes int64
-	for _, pin := range pins {
-		if !filepath.IsAbs(pin.source) || pin.source == "" {
-			return fmt.Errorf("%w: missing approved weight", ErrSelection)
-		}
-		info, err := os.Stat(pin.source)
-		if err != nil || !info.Mode().IsRegular() {
-			return fmt.Errorf("%w: approved weight source", ErrSelection)
-		}
-		sourceBytes += info.Size()
+	total, err := modelDownloadBytes(pins, modelsDir)
+	if err != nil {
+		return err
 	}
 	var done int64
-	account := func(n int64, total int64) error {
+	account := func(n int64) error {
 		done += n
 		if err := ctx.Err(); err != nil {
 			return err
@@ -281,76 +270,39 @@ func stageBF16(ctx context.Context, root string, p server.Package, pins []weight
 		}
 		return nil
 	}
-	_, existingErr := os.Stat(snapshot)
-	newSnapshot := os.IsNotExist(existingErr) || replace
-	if existingErr != nil && !os.IsNotExist(existingErr) {
-		return existingErr
-	}
-	total := sourceBytes
-	if err := os.MkdirAll(filepath.Dir(snapshot), 0700); err != nil {
+	if err := makeModelDirectory(ctx, root, filepath.Dir(snapshot)); err != nil {
 		return err
 	}
-	var stage string
-	if newSnapshot {
-		var err error
-		stage, err = os.MkdirTemp(filepath.Dir(snapshot), ".stage-")
-		if err != nil {
-			return err
-		}
-		// Each download moves into the stage by rename and is verified
-		// there; a refusal moves every one back before the stage goes.
-		var moved placements
-		defer func() {
-			moved.restore()
-			_ = os.RemoveAll(stage)
-		}()
-		for _, pin := range pins {
-			dest := filepath.Join(stage, pin.rel)
-			if err := os.MkdirAll(filepath.Dir(dest), 0700); err != nil {
-				return err
-			}
-			if err := moved.place(ctx, pin, dest, func(n int64) error { return account(n, total) }); err != nil {
-				return err
-			}
-		}
-	} else {
-		for _, pin := range pins {
-			if err := checkDigestCtx(ctx, filepath.Join(snapshot, pin.rel), pin.digest, func(n int64) error { return account(n, total) }); err != nil {
-				return err
-			}
-		}
-	}
-	if err := ctx.Err(); err != nil {
+	stage, err := newModelStage(root)
+	if err != nil {
 		return err
 	}
-	if newSnapshot {
-		backup := snapshot + ".previous"
-		old := existingErr == nil
-		if old {
-			if _, err := os.Lstat(backup); err == nil {
-				return fmt.Errorf("%w: prior model backup exists", ErrSelection)
-			} else if !os.IsNotExist(err) {
-				return err
-			}
-			if err := retryPublicationRename(ctx, func() error {
-				return os.Rename(snapshot, backup)
-			}); err != nil {
-				return err
-			}
+	moved, err := newPlacements(root, stage)
+	if err != nil {
+		return err
+	}
+	published := false
+	defer func() {
+		if published {
+			err = errors.Join(err, moved.done())
+			return
 		}
-		if err := retryPublicationRename(ctx, func() error {
-			return os.Rename(stage, snapshot)
-		}); err != nil {
-			if old {
-				_ = os.Rename(backup, snapshot)
-			}
+		err = errors.Join(err, moved.restore())
+	}()
+	for _, pin := range pins {
+		dest := filepath.Join(stage, pin.rel)
+		if err := os.MkdirAll(filepath.Dir(dest), 0700); err != nil {
 			return err
 		}
-		if old {
-			_ = os.RemoveAll(backup)
+		if err := moved.place(ctx, pin, dest, account); err != nil {
+			return err
 		}
 	}
-	if err := os.MkdirAll(filepath.Join(modelRoot, "refs"), 0700); err != nil {
+	if err := publishModelFolder(ctx, root, stage, snapshot, replace && live, nil); err != nil {
+		return err
+	}
+	published = true
+	if err := makeModelDirectory(ctx, root, filepath.Join(modelRoot, "refs")); err != nil {
 		return err
 	}
 	if err := writeAtomic(filepath.Join(modelRoot, "refs", "main"), []byte(approvedRevision)); err != nil {
@@ -393,40 +345,15 @@ func modelVerifies(ctx context.Context, root string, pins []weightPin) (bool, er
 		return false, err
 	}
 	snapshot := filepath.Join(root, "engine-models", modelRepositoryFolder, "snapshots", approvedRevision, "split_files")
+	if live, err := liveModelFolder(snapshot); !live {
+		return false, err
+	}
 	for _, pin := range pins {
 		if err := checkDigestCtx(ctx, filepath.Join(snapshot, pin.rel), pin.digest, nil); err != nil {
 			return false, err
 		}
 	}
 	return true, nil
-}
-
-// ownedModelStaging lists only this adapter's temporary names under its
-// private directories and one version's config folder. A verified
-// controller lock is required around retry.
-func ownedModelStaging(root, configDir string) ([]string, error) {
-	modelRoot := filepath.Join(root, "engine-models", modelRepositoryFolder)
-	checks := []struct{ dir, prefix string }{
-		{filepath.Join(modelRoot, "snapshots"), ".stage-"},
-		{filepath.Join(modelRoot, "refs"), ".write-"},
-		{configDir, ".write-"},
-	}
-	var paths []string
-	for _, check := range checks {
-		entries, err := os.ReadDir(check.dir)
-		if os.IsNotExist(err) {
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
-		for _, entry := range entries {
-			if strings.HasPrefix(entry.Name(), check.prefix) {
-				paths = append(paths, filepath.Join(check.dir, entry.Name()))
-			}
-		}
-	}
-	return paths, nil
 }
 
 // privateConfigBytes returns the locked config.json the server compares

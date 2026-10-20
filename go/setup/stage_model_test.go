@@ -203,3 +203,29 @@ func TestStageModelRefusals(t *testing.T) {
 		t.Fatalf("a model was staged before the starter setup: %v", err)
 	}
 }
+
+func TestStageModelKeepsALateLiveFile(t *testing.T) {
+	f := newStageModelFixture(t)
+	late := f.path(f.z, "vae")
+	saved := renameModel
+	t.Cleanup(func() { renameModel = saved })
+	renameModel = func(from, to string) error {
+		if to == late {
+			if err := os.WriteFile(late, []byte("other work"), 0600); err != nil {
+				return err
+			}
+		}
+		return saved(from, to)
+	}
+	if err := withSetupLock(t.Context(), f.root, func() error {
+		return stageModel(t.Context(), f.root, f.z, f.catalogue, f.sources, nil)
+	}); !errors.Is(err, os.ErrExist) {
+		t.Fatalf("publication over an occupied name answered %v", err)
+	}
+	requireBytes(t, late, "other work")
+	requireBytes(t, f.sources["vae"], "z-image vae")
+	selected, err := Read(SelectionPath(f.root))
+	if err != nil || !slices.Equal(selected.Models, []string{ApprovedModel}) {
+		t.Fatalf("the incomplete model became selected: %+v, %v", selected, err)
+	}
+}

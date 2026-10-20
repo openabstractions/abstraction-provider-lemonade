@@ -28,6 +28,7 @@ import (
 	identity "github.com/openabstractions/abstraction-identity"
 	"github.com/openabstractions/abstraction-provider-kit/go/enginehttp"
 	"github.com/openabstractions/abstraction-provider-kit/go/enginelaunch"
+	"github.com/openabstractions/abstraction-provider-lemonade/go/internal/launch"
 )
 
 const pollInterval = 100 * time.Millisecond
@@ -36,6 +37,23 @@ var (
 	ErrConfiguration = errors.New("lemonade: invalid configuration")
 	ErrUnavailable   = errors.New("lemonade: unavailable")
 )
+
+// ServerReady is how long a server start waits for the server to answer
+// when its caller carries no deadline: a cold start loads its backends from
+// disk. Setup and the provider daemon both start with it.
+const ServerReady = time.Minute
+
+// MaxServerReady is the longest readiness budget a configuration may name.
+const MaxServerReady = 5 * time.Minute
+
+// readyContext bounds a start's readiness by ctx's deadline, the caller's,
+// or by ready when ctx carries none.
+func readyContext(ctx context.Context, ready time.Duration) (context.Context, context.CancelFunc) {
+	if _, ok := ctx.Deadline(); ok {
+		return context.WithCancel(ctx)
+	}
+	return context.WithTimeout(ctx, ready)
+}
 
 // Config names an approved executable, private state, and an isolated loopback
 // port. The caller supplies the exact model ids advertised by this provider.
@@ -67,8 +85,10 @@ type Config struct {
 	StateDir string
 	Port     int
 	Models   []string
-	Ready    time.Duration
-	Output   *os.File
+	// Ready bounds a start's readiness when its caller carries no
+	// deadline; zero selects ServerReady, and more than MaxServerReady is refused.
+	Ready  time.Duration
+	Output *os.File
 	// LockedConfig returns the config.json bytes the launch compares; nil
 	// selects LockedConfig.
 	LockedConfig func(modelsDir string) ([]byte, error)
@@ -340,9 +360,9 @@ func New(cfg Config) (*Server, error) {
 		return nil, fmt.Errorf("%w: %w", ErrConfiguration, err)
 	}
 	if cfg.Ready <= 0 {
-		cfg.Ready = 30 * time.Second
+		cfg.Ready = ServerReady
 	}
-	if cfg.Ready > 5*time.Minute {
+	if cfg.Ready > MaxServerReady {
 		return nil, fmt.Errorf("%w: readiness budget", ErrConfiguration)
 	}
 	if cfg.WhisperModel.Name == "" {
@@ -656,7 +676,8 @@ func (s *Server) checkBackend(cfg Config) error {
 }
 
 // Start launches a contained child and accepts health only from that child's
-// exact process generation. A failed or canceled start confirms tree exit.
+// exact process generation. A failed start retains any tree whose exit
+// could not be confirmed.
 func (s *Server) Start(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("%w: canceled before start: %w", ErrUnavailable, err)
@@ -694,6 +715,11 @@ func (s *Server) Start(ctx context.Context) error {
 		s.mu.Unlock()
 		return err
 	}
+	// A program already on the configured port is named before the server
+	// starts. The server, a closed loopback engine, takes no listener a
+	// launcher hands it, so the port stays Setup's choice until design C's
+	// machine service filters its box (ruling 49.3); every request's
+	// connection is bound to the server's process (enginehttp.NewClient).
 	listener, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(cfg.Port)))
 	if err != nil {
 		s.mu.Unlock()
@@ -779,6 +805,7 @@ func (s *Server) Start(ctx context.Context) error {
 	s.packageHeld, s.speechHeld = held.pkg, held.speech
 	s.exited = make(chan struct{})
 	exited := s.exited
+	failed := func(cause error) error { return s.failedStartLocked(proc, exited, cause) }
 	go func() {
 		code, waitErr := proc.Wait()
 		// An unconfirmed exit keeps the files held.
@@ -790,12 +817,12 @@ func (s *Server) Start(ctx context.Context) error {
 	}()
 	s.client, err = enginehttp.NewClient(s.base, identity.Process{PID: proc.PID(), StartTime: proc.StartTime()})
 	if err != nil {
-		cleanup := s.stopLocked()
+		err := failed(errors.Join(fmt.Errorf("%w: bound client: %w", ErrUnavailable, err), s.stopLocked(context.Background())))
 		s.mu.Unlock()
-		return errors.Join(fmt.Errorf("%w: bound client: %w", ErrUnavailable, err), cleanup)
+		return err
 	}
 	s.mu.Unlock()
-	ready, cancel := context.WithTimeout(startCtx, s.cfg.Ready)
+	ready, cancel := readyContext(startCtx, s.cfg.Ready)
 	defer cancel()
 	ticker := time.NewTicker(pollInterval)
 	defer ticker.Stop()
@@ -804,12 +831,9 @@ func (s *Server) Start(ctx context.Context) error {
 	var run enginehttp.UnreachableRun
 	for {
 		select {
-		case <-s.exited:
+		case <-exited:
 			s.mu.Lock()
-			err := fmt.Errorf("%w: exited before ready (code %d): %v", ErrUnavailable, s.exitCode, s.waitErr)
-			if s.waitErr == nil {
-				s.clearLocked()
-			}
+			err := failed(s.exitedBeforeReadyLocked())
 			s.mu.Unlock()
 			return err
 		default:
@@ -817,43 +841,139 @@ func (s *Server) Start(ctx context.Context) error {
 		healthy, probeErr := s.healthy(ready, keys.api)
 		if end := run.Note(probeErr); end != nil {
 			s.mu.Lock()
-			cleanup := s.stopLocked()
+			err := failed(errors.Join(fmt.Errorf("%w: readiness: %w", ErrUnavailable, end), s.stopLocked(context.Background())))
 			s.mu.Unlock()
-			return errors.Join(fmt.Errorf("%w: readiness: %w", ErrUnavailable, end), cleanup)
+			return err
 		}
 		if healthy {
 			s.mu.Lock()
-			if err := ready.Err(); err != nil {
-				cleanup := s.stopLocked()
-				s.mu.Unlock()
-				return errors.Join(fmt.Errorf("%w: readiness: %w", ErrUnavailable, err), cleanup)
-			}
-			if err := s.verifyLoopback(s.proc); err != nil {
-				cleanup := s.stopLocked()
-				s.mu.Unlock()
-				return errors.Join(fmt.Errorf("%w: %w", ErrUnavailable, err), cleanup)
-			}
-			s.ready = true
+			err := s.finishStartLocked(ready, proc, exited, s.verifyLoopback)
 			s.mu.Unlock()
-			return nil
+			return err
 		}
 		select {
-		case <-s.exited:
+		case <-exited:
 			s.mu.Lock()
-			err := fmt.Errorf("%w: exited before ready (code %d): %v", ErrUnavailable, s.exitCode, s.waitErr)
-			if s.waitErr == nil {
-				s.clearLocked()
-			}
+			err := failed(s.exitedBeforeReadyLocked())
 			s.mu.Unlock()
 			return err
 		case <-ready.Done():
 			s.mu.Lock()
-			cleanup := s.stopLocked()
+			err := failed(errors.Join(fmt.Errorf("%w: readiness: %w", ErrUnavailable, ready.Err()), s.stopLocked(context.Background())))
 			s.mu.Unlock()
-			return errors.Join(fmt.Errorf("%w: readiness: %w", ErrUnavailable, ready.Err()), cleanup)
+			return err
 		case <-ticker.C:
 		}
 	}
+}
+
+// finishStartLocked checks the same occurrence and readiness budget on both
+// sides of socket verification, which can run while the wait reports an exit.
+func (s *Server) finishStartLocked(ready context.Context, proc *supervision.Process, exited <-chan struct{}, verify func(*supervision.Process) error) error {
+	stop := func(cause error) error {
+		return s.failedStartLocked(proc, exited, errors.Join(cause, s.stopLocked(context.Background())))
+	}
+	interrupted := func() error {
+		if err := ready.Err(); err != nil {
+			return stop(fmt.Errorf("%w: readiness: %w", ErrUnavailable, err))
+		}
+		select {
+		case <-exited:
+			return s.failedStartLocked(proc, exited, s.exitedBeforeReadyLocked())
+		default:
+			return nil
+		}
+	}
+	if err := interrupted(); err != nil {
+		return err
+	}
+	if err := verify(proc); err != nil {
+		return stop(fmt.Errorf("%w: %w", ErrUnavailable, err))
+	}
+	if err := interrupted(); err != nil {
+		return err
+	}
+	s.ready = true
+	return nil
+}
+
+func (s *Server) exitedBeforeReadyLocked() error {
+	err := errors.Join(fmt.Errorf("%w: exited before ready (code %d)", ErrUnavailable, s.exitCode), s.waitErr)
+	if s.waitErr == nil {
+		s.clearLocked()
+	}
+	return err
+}
+
+// failedStartLocked hands off only the occurrence started by this call.
+func (s *Server) failedStartLocked(proc *supervision.Process, exited <-chan struct{}, cause error) error {
+	if proc == nil || exited == nil || s.proc != proc || s.exited != exited {
+		return cause
+	}
+	return &launch.Failure{Cause: cause, Owned: &failedTree{server: s, proc: proc, exited: exited, cause: cause}}
+}
+
+type failedTree struct {
+	server *Server
+	proc   *supervision.Process
+	exited <-chan struct{}
+	cause  error
+}
+
+// PID leaves the full lease reservation in place without binding an
+// unverified root PID after the start has already attempted to stop it.
+func (*failedTree) PID() int { return 0 }
+
+func (f *failedTree) Ready(context.Context) error { return f.cause }
+
+func (f *failedTree) currentLocked() bool {
+	return f.server.proc == f.proc && f.server.exited == f.exited
+}
+
+func (f *failedTree) Alive() bool {
+	s := f.server
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !f.currentLocked() {
+		return false
+	}
+	select {
+	case <-f.exited:
+		return false
+	default:
+		return true
+	}
+}
+
+func (f *failedTree) ExitConfirmed() bool {
+	s := f.server
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !f.currentLocked() {
+		return true
+	}
+	select {
+	case <-f.exited:
+		return s.waitErr == nil
+	default:
+		return false
+	}
+}
+
+func (f *failedTree) Stop() bool {
+	s := f.server
+	s.mu.Lock()
+	if !f.currentLocked() {
+		s.mu.Unlock()
+		return true
+	}
+	err := s.stopLocked(context.Background())
+	stopped := !f.currentLocked()
+	s.mu.Unlock()
+	if err != nil {
+		slog.Warn("lemonade failed launch stop", "pid", f.proc.PID(), "error", err)
+	}
+	return stopped
 }
 
 // healthy reads Lemonade's own health. The error is the request's failure,
@@ -878,22 +998,31 @@ func (s *Server) healthy(ctx context.Context, apiKey string) (bool, error) {
 	return json.NewDecoder(io.LimitReader(response.Body, 4096)).Decode(&health) == nil && health.Status == "ok", nil
 }
 
-// Close asks Lemonade to unload its backend children, then confirms the full
-// contained tree exited. A failed confirmation leaves the process record held.
-func (s *Server) Close() error {
+// Close is closeContext with no caller deadline: the stop grace bounds the
+// graceful stage and the tree's exit event ends the forced one.
+func (s *Server) Close() error { return s.closeContext(context.Background()) }
+
+// closeContext asks Lemonade to unload its backend children, then confirms
+// the full contained tree exited. The caller's deadline bounds every wait; a
+// confirmation it cuts short leaves the process record held.
+func (s *Server) closeContext(ctx context.Context) error {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	if s.starting {
+		proc, exited := s.proc, s.exited
 		s.startCancel()
 		done := s.startDone
 		s.mu.Unlock()
 		<-done
 		s.mu.Lock()
+		if s.proc != proc || s.exited != exited {
+			return nil
+		}
 	}
-	defer s.mu.Unlock()
-	return s.stopLocked()
+	return s.stopLocked(ctx)
 }
 
-func (s *Server) stopLocked() error {
+func (s *Server) stopLocked(ctx context.Context) error {
 	if s.proc == nil {
 		return nil
 	}
@@ -908,7 +1037,8 @@ func (s *Server) stopLocked() error {
 	}
 	var shutdownErr error
 	if s.ready {
-		shutdown, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		// The stop grace covers the request and the exit it starts.
+		shutdown, cancel := context.WithTimeout(ctx, s.cfg.shutdownGrace)
 		request, err := http.NewRequestWithContext(shutdown, http.MethodPost, s.base+"/internal/shutdown", nil)
 		if err == nil {
 			request.Header.Set("Authorization", "Bearer "+s.keys.admin)
@@ -918,25 +1048,29 @@ func (s *Server) stopLocked() error {
 				if response.StatusCode != http.StatusOK {
 					shutdownErr = fmt.Errorf("%w: shutdown status %d", ErrUnavailable, response.StatusCode)
 				}
+			} else if ctx.Err() == nil && shutdown.Err() != nil {
+				// The grace ran out before the reply; the forced stop decides.
+				shutdownErr = errShutdownGrace
 			} else {
 				shutdownErr = fmt.Errorf("%w: shutdown: %w", ErrUnavailable, err)
 			}
 		} else {
 			shutdownErr = fmt.Errorf("%w: shutdown request: %w", ErrUnavailable, err)
 		}
-		cancel()
 		if shutdownErr == nil {
 			select {
 			case <-s.exited:
+				cancel()
 				if s.waitErr != nil {
 					return fmt.Errorf("%w: contained tree exit: %w", ErrUnavailable, s.waitErr)
 				}
 				s.clearLocked()
 				return nil
-			case <-time.After(s.cfg.shutdownGrace):
+			case <-shutdown.Done():
 				shutdownErr = errShutdownGrace
 			}
 		}
+		cancel()
 	}
 	forceErr := s.proc.Stop()
 	select {
@@ -952,7 +1086,7 @@ func (s *Server) stopLocked() error {
 			return nil
 		}
 		return errors.Join(shutdownErr, forceErr, s.waitErr)
-	case <-time.After(25 * time.Second):
+	case <-ctx.Done():
 		return errors.Join(shutdownErr, forceErr, fmt.Errorf("%w: process tree exit unconfirmed", ErrUnavailable))
 	}
 }
@@ -963,6 +1097,9 @@ const defaultShutdownGrace = 3 * time.Second
 
 // errShutdownGrace is an accepted shutdown whose tree outlived the grace.
 var errShutdownGrace = fmt.Errorf("%w: shutdown did not exit within grace", ErrUnavailable)
+
+// lemondUndenied is why the server runs without the kernel's network deny.
+const lemondUndenied = "a loopback engine keeps its per-launch keys and loopback check until design C's machine service installs the Windows Filtering Platform filter keyed to its box"
 
 // logTransport distinguishes the running front-end from its backend plan;
 // Lemonade starts those backends on demand, so their presence is not claimed.
@@ -977,7 +1114,15 @@ func logTransport(cfg Config) {
 	}
 	report := func(engine, pin, scope string) {
 		const reason = "IPC not implemented in this adopter"
-		slog.Info("engine transport", "engine", engine, "pin", pin, "transport", "tcp-loopback", "reason", reason, "scope", scope)
+		attrs := []any{"engine", engine, "pin", pin, "transport", "tcp-loopback", "reason", reason, "scope", scope}
+		if scope == "launched" {
+			// The server is a loopback engine (ruling 47.24): the kernel does
+			// not deny it the network until design C's machine service
+			// installs the filter keyed to its box (ruling 49.3, provider kit
+			// KIT-P7). It keeps its per-launch keys and its loopback check.
+			attrs = append(attrs, "deny", "none", "deny_reason", lemondUndenied)
+		}
+		slog.Info("engine transport", attrs...)
 		if cfg.Output != nil {
 			//unchecked: informational diagnostics do not alter the admitted launch
 			fmt.Fprintf(cfg.Output, "INFO engine=%q pin=%q transport=tcp-loopback reason=%q scope=%s\n", engine, pin, reason, scope)

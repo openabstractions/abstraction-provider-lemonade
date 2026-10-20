@@ -45,8 +45,9 @@ is allowed to read.
    - `configure --activate-reviewed-package` stages the backends and moves
      the model files into the provider's private state by rename;
      `--speech-only` and `--engine-files-only` stage less.
-   - `package check`, `package activate` and `package retire` move the
-     selection from one Lemonade version to the next.
+   - `package check` verifies a staged package. `package activate` moves the
+     selection to a reviewed version. `package retire` refuses and keeps the
+     version's files under the retired engine files ruling (2026-12-01).
    - `model add --id MODEL` adds one more picture model.
    - `setup-info --json`, `setup-probe --json` and `verify-setup --json`
      report state without starting Lemonade.
@@ -77,8 +78,7 @@ admission starts it again.
 `provider`, the five services above, the modalities `image`,
 `transcription` and `speech`, the models `image:user.LocalApprovedKlein`,
 `transcription:Whisper-Large-v3-Turbo` and `speech:kokoro-v1`, and the
-image extension `lemonade/seed`. The name says image because the provider
-began as a picture provider; renaming it is TODO D7.
+image extension `lemonade/seed`.
 
 ## Resources
 
@@ -135,8 +135,7 @@ and refuses every launch there (`server/system_other.go`).
 
 ## Status
 
-Part of OpenAbstractions 0.8.0, on Windows x64 only. Setup's catalogue
-pins the reviewed package, and every other platform refuses the launch.
+Part of OpenAbstractions 0.8.0, on Windows x64 only.
 
 ## Licence
 

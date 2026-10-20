@@ -162,45 +162,54 @@ func packageRequired(p server.Package, cause error) error {
 		ErrSelection, p.Version, p.Manifest.Name, p.ProgramSHA256, program, p.Version, cause)
 }
 
-// stageSpeechModel moves m's files by rename into a stage folder beside the
-// model's cache folder, each checked against its pin there; a refusal moves
-// each back to its source. It adds
-// refs/main and replaces the folder with the stage, then installs the tree:
-// hashed in full, read-only folders, a record under stateDir.
-func stageSpeechModel(ctx context.Context, v *programfiles.Verifier, root, stateDir string, m server.SpeechModel, pins []weightPin, replace bool) error {
+// stageSpeechModel checks the whole new tree before moving an old folder.
+// Before publication it can return the staged downloads to their sources.
+// After publication the entire tree stays even if Install refuses it.
+func stageSpeechModel(ctx context.Context, v *programfiles.Verifier, root, stateDir string, m server.SpeechModel, pins []weightPin, replace bool) (err error) {
+	if err := checkModelFolders(root); err != nil {
+		return err
+	}
 	modelsDir := modelsDirFor(root)
 	tree, err := m.Tree(modelsDir, stateDir)
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrSelection, err)
 	}
-	if _, err := os.Lstat(tree.Root); err == nil {
+	live, err := liveModelFolder(tree.Root)
+	if err != nil {
+		return err
+	}
+	if err := recoverPlacements(root); err != nil {
+		return err
+	}
+	if live {
 		if err := v.Install(ctx, tree); err == nil {
 			return nil
 		} else if !replace {
 			return fmt.Errorf("%w: the %s model folder does not prove; replace it with --replace-backend: %w", ErrSelection, m.Name, err)
 		}
-		if err := programfiles.Unlock(tree.Root); err != nil {
-			return err
-		}
-		if err := os.RemoveAll(tree.Root); err != nil {
-			return err
-		}
-	} else if !errors.Is(err, os.ErrNotExist) {
+	}
+	if _, err := modelDownloadBytes(pins, modelsDir); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(modelsDir, 0700); err != nil {
+	if err := makeModelDirectory(ctx, root, modelsDir); err != nil {
 		return err
 	}
-	stage, err := os.MkdirTemp(modelsDir, "."+m.Folder+"-stage-")
+	stage, err := newModelStage(root)
 	if err != nil {
 		return err
 	}
-	var moved placements
+	moved, err := newPlacements(root, stage)
+	if err != nil {
+		return err
+	}
+	published := false
 	defer func() {
-		moved.restore()
-		_ = os.RemoveAll(stage)
+		if !published {
+			err = errors.Join(err, moved.restore())
+		}
 	}()
-	snapshot := filepath.Join(stage, "snapshots", m.Revision)
+	stagedTree := filepath.Join(stage, "tree")
+	snapshot := filepath.Join(stagedTree, "snapshots", m.Revision)
 	if err := os.MkdirAll(snapshot, 0700); err != nil {
 		return err
 	}
@@ -209,28 +218,23 @@ func stageSpeechModel(ctx context.Context, v *programfiles.Verifier, root, state
 			return err
 		}
 	}
-	if err := os.MkdirAll(filepath.Join(stage, "refs"), 0700); err != nil {
+	if err := writeModelRef(ctx, root, &stage, filepath.Join(stagedTree, "refs", "main"), m.RefsMain()); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(stage, "refs", "main"), m.RefsMain(), 0600); err != nil {
+	if err := programfiles.Verify(ctx, tree.Name, stagedTree, tree.Manifest); err != nil {
+		return fmt.Errorf("%w: the staged %s model folder does not prove: %w", ErrSelection, m.Name, err)
+	}
+	if err := publishModelFolder(ctx, root, stagedTree, tree.Root, replace && live, programfiles.Unlock); err != nil {
 		return err
 	}
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	if err := retryPublicationRename(ctx, func() error {
-		return os.Rename(stage, tree.Root)
-	}); err != nil {
+	published = true
+	// The staged tree moved out. Its download stage may still contain
+	// reference-write residue, which recovery leaves alone.
+	if err := moved.done(); err != nil {
 		return err
 	}
 	if err := v.Install(ctx, tree); err != nil {
-		//unchecked: the refused tree is this stage's own; removal is best effort before the refusal is reported
-		_ = programfiles.Unlock(tree.Root)
-		for _, pin := range pins {
-			//unchecked: as placements.restore, a download that cannot move back is downloaded again
-			_ = os.Rename(filepath.Join(tree.Root, "snapshots", m.Revision, pin.rel), pin.source)
-		}
-		return errors.Join(fmt.Errorf("%w: %w", ErrSelection, err), os.RemoveAll(tree.Root))
+		return fmt.Errorf("%w: the %s model is not ready; its files stayed in place: %w", ErrSelection, m.Name, err)
 	}
 	return nil
 }

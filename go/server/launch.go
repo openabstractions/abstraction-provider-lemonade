@@ -108,8 +108,11 @@ func newLaunchKeys(random io.Reader) (launchKeys, error) {
 // allow-list.
 var ErrForbiddenEnvironment = errors.New("lemonade: environment variable outside the allow-list")
 
-// childEnvironmentNames holds the fixed entries; exact selected OA resolver
-// routing is validated separately. The Lemonade review's condition 3 drops HF_TOKEN, HF_ENDPOINT,
+const privateProfileVariable = "USERPROFILE"
+
+// childEnvironmentNames holds the fixed entries. The private profile value
+// and exact selected OA resolver are checked separately. Condition 3 of the
+// Lemonade review drops HF_TOKEN, HF_ENDPOINT,
 // HF_HOME, HF_HUB_CACHE, every other LEMONADE_* (for example
 // LEMONADE_<RECIPE>_<BACKEND>_BIN, which replaces a backend executable, and
 // LEMONADE_DEFAULTS_PATH), LLAMA_ARG_*, LLAMA_CACHE, proxy variables and
@@ -117,7 +120,7 @@ var ErrForbiddenEnvironment = errors.New("lemonade: environment variable outside
 // Winsock load; TEMP and TMP point at the provider's private folder.
 var childEnvironmentNames = map[string]bool{
 	"SYSTEMROOT": true, "WINDIR": true, "SYSTEMDRIVE": true, "PATH": true, "TEMP": true, "TMP": true,
-	"LEMONADE_API_KEY": true, "LEMONADE_ADMIN_API_KEY": true,
+	"LEMONADE_API_KEY": true, "LEMONADE_ADMIN_API_KEY": true, privateProfileVariable: true,
 }
 
 // childEnvironment builds the environment from nothing through the provider
@@ -127,7 +130,13 @@ var childEnvironmentNames = map[string]bool{
 // llamacpp.prefer_system and flm.prefer_system off, so no backend is
 // resolved through PATH.
 func childEnvironment(windowsDir, tempDir string, keys launchKeys, runtimeEndpoint string) ([]string, error) {
-	set := []string{"LEMONADE_API_KEY=" + keys.api, "LEMONADE_ADMIN_API_KEY=" + keys.admin}
+	// Lemonade's Windows CLI resolves default paths before reading its
+	// positional arguments. Keep that fallback inside this launch's temp dir.
+	set := []string{
+		"LEMONADE_API_KEY=" + keys.api,
+		"LEMONADE_ADMIN_API_KEY=" + keys.admin,
+		privateProfileVariable + "=" + tempDir,
+	}
 	if runtimeEndpoint != "" {
 		set = append(set, bootstrap.RuntimeEndpointVariable+"="+runtimeEndpoint)
 	}
@@ -167,14 +176,16 @@ func forbiddenEnvironment(upper string) bool {
 	return strings.HasPrefix(upper, "LEMONADE_") && !launchKeyNames[upper]
 }
 
-func validateEnvironment(env []string, runtimeEndpoint string) error {
+func validateEnvironment(env []string, tempDir, runtimeEndpoint string) error {
 	seen := map[string]bool{}
 	for _, item := range env {
 		name, value, ok := strings.Cut(item, "=")
 		upper := strings.ToUpper(name)
-		routing := upper == bootstrap.RuntimeEndpointVariable
 		allowed := childEnvironmentNames[upper]
-		if routing {
+		switch upper {
+		case privateProfileVariable:
+			allowed = name == privateProfileVariable && filepath.IsAbs(tempDir) && value == tempDir
+		case bootstrap.RuntimeEndpointVariable:
 			allowed = runtimeEndpoint != "" && name == bootstrap.RuntimeEndpointVariable && value == runtimeEndpoint
 		}
 		if !ok || !allowed || forbiddenEnvironment(upper) || seen[upper] || value == "" {
@@ -214,7 +225,7 @@ func (s *Server) planFor(cfg Config, keys launchKeys) (LaunchPlan, error) {
 	if err != nil {
 		return LaunchPlan{}, err
 	}
-	if err := validateEnvironment(env, cfg.RuntimeEndpoint); err != nil {
+	if err := validateEnvironment(env, cfg.TempDir, cfg.RuntimeEndpoint); err != nil {
 		return LaunchPlan{}, err
 	}
 	return LaunchPlan{Program: cfg.Program, Args: args, Env: env, Dir: filepath.Dir(cfg.Program)}, nil

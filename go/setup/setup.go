@@ -14,7 +14,6 @@ import (
 	"os"
 	"os/user"
 	"path/filepath"
-	"time"
 
 	cas "github.com/openabstractions/abstraction-cas/go"
 	"github.com/openabstractions/abstraction-facade/go-core/bootstrap"
@@ -173,8 +172,8 @@ func CacheDirFor(root, version string) string { return filepath.Join(root, "engi
 func ConfigDirFor(root, version string) string { return filepath.Join(root, "engine-config", version) }
 
 // StateDirFor holds the engine-file records of version's package and backend
-// folders. The records are bound to each tree's path, so each version keeps
-// its own and package retire removes them with the version.
+// folders. The records are bound to each tree's path. Each version retains
+// its own records when package retire refuses.
 func StateDirFor(root, version string) string { return filepath.Join(EngineFilesDir(root), version) }
 
 // CheckModelPath fails before setup when the qualified Lemonade Windows build
@@ -380,7 +379,7 @@ func resolve(selected Selection, providerProgram, root string, steps resolveStep
 			// image backend.
 			RequireVulkanBackend: selected.Image(),
 			TempDir:              filepath.Join(root, "engine-temp"), ModelsDir: filepath.Join(root, "engine-models"), Port: port,
-			Models: append([]string(nil), selected.Models...), Ready: time.Minute,
+			Models: append([]string(nil), selected.Models...), Ready: server.ServerReady,
 			// The installed declaration names both audio profiles. Admission
 			// refuses an unstaged one before Lemonade starts, and each launch
 			// proves the speech folders it finds before a route opens.

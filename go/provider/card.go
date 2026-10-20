@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/openabstractions/abstraction-provider-lemonade/go/internal/launch"
 	"github.com/openabstractions/abstraction-provider-lemonade/go/server"
 	"github.com/openabstractions/abstraction-resource/go/gpufault"
 	"github.com/openabstractions/abstraction-resource/go/holder"
@@ -121,8 +122,11 @@ func (c *card) ensure(ctx context.Context) error {
 		if err := c.engine.CheckBackend(); err != nil {
 			return holder.Component{}, err
 		}
-		return holder.Component{Amount: c.amount, Start: func() (holder.Owned, error) {
+		return holder.Component{Amount: c.amount, Start: func(context.Context) (holder.Owned, error) {
 			if err := c.engine.Start(ctx); err != nil {
+				if failure, ok := err.(*launch.Failure); ok {
+					return failure.Owned, err
+				}
 				return nil, err
 			}
 			pid := c.engine.PID()

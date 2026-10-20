@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/openabstractions/abstraction-identity/listen"
+	"github.com/openabstractions/abstraction-provider-lemonade/go/internal/launch"
 	"github.com/openabstractions/abstraction-provider-lemonade/go/server"
 	res "github.com/openabstractions/abstraction-resource/go/client"
 	"github.com/openabstractions/abstraction-resource/go/gpufault"
@@ -175,6 +176,71 @@ func newTestCard(t *testing.T, leases *fakeLeases, tree *fakeTree, gpu *gpufault
 	return c
 }
 
+type cardStartFailure struct {
+	*fakeTree
+	err error
+}
+
+func (e *cardStartFailure) Start(context.Context) error { return e.err }
+
+type failedCardOccurrence struct{ ownedTree }
+
+func (*failedCardOccurrence) PID() int { return 0 }
+
+func TestFailedCardLaunchKeepsOnlyItsOwnLease(t *testing.T) {
+	cause := errors.New("fixture launch lost readiness")
+	for _, retain := range []bool{false, true} {
+		name := "pre-start refusal"
+		if retain {
+			name = "retained launch"
+		}
+		t.Run(name, func(t *testing.T) {
+			leases := &fakeLeases{}
+			unrelated := &fakeTree{leases: leases, pid: 4999}
+			tree := &fakeTree{leases: leases, pid: 4001, unconfirmed: true}
+			owned := &failedCardOccurrence{ownedTree{engine: tree, pid: tree.pid}}
+			failure := &launch.Failure{Cause: cause, Owned: owned}
+			engine := &cardStartFailure{fakeTree: unrelated, err: failure}
+			if !retain {
+				// A nested failure in a pre-launch error cannot lend its tree.
+				engine.err = fmt.Errorf("fixture binding refusal: %w", failure)
+			}
+			c, err := newCard(engine, cardOptions{Leases: leases, Amount: 1 << 30})
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(c.close)
+			var startFailure *holder.Failure
+			if err := c.ensure(t.Context()); !errors.Is(err, cause) || !errors.As(err, &startFailure) || startFailure.Stage != holder.StageStart {
+				t.Fatal("original start cause lost", err)
+			}
+			lease, loaded := c.holder.Snapshot(treeComponent)
+			calls, released, _ := leases.snapshot()
+			if retain {
+				if lease != "lease-1" || loaded || len(released) != 0 || !slices.Equal(calls, []string{"acquire card:0 1073741824"}) {
+					t.Fatal("failed launch was served, rebound or released", lease, loaded, calls)
+				}
+				if err := c.ensure(t.Context()); !errors.Is(err, cause) {
+					t.Fatal("second ensure lost the retained failure", err)
+				}
+				if answer, _ := c.holder.Yield(res.YieldRequest{Resource: CardResource, Lease: lease, Amount: c.amount}); answer == res.YieldAnswerYielded {
+					t.Fatal("a failed launch yielded before exit was confirmed")
+				}
+				tree.unconfirmed = false
+				if !c.holder.Unload(treeComponent, "fixture exit confirmed") {
+					t.Fatal("confirmed teardown did not release its lease")
+				}
+				_, released, _ = leases.snapshot()
+			} else if lease != "" || loaded {
+				t.Fatal("pre-start refusal adopted a different tree", lease, loaded)
+			}
+			if !slices.Equal(released, []string{"lease-1"}) || unrelated.PID() != 4999 || retain && tree.PID() != 0 {
+				t.Fatal("wrong launch stopped or lease released", released, unrelated.PID(), tree.PID())
+			}
+		})
+	}
+}
+
 // The tree starts only under a lease of card:0 for the admission estimate,
 // the lease is bound to Lemonade's process, a second request uses the
 // running tree, and closing the provider stops the tree and gives the
@@ -314,6 +380,11 @@ func providerEndpoint(t *testing.T, name string) string {
 	if err := listen.CanEver(endpoint, listen.Program); err != nil {
 		t.Skipf("this platform's socket endpoint cannot carry Program proof: %v", err)
 	}
+	done, err := listen.UseTestRuntimeLeaf(endpoint)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(done)
 	return endpoint
 }
 

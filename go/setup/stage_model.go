@@ -2,18 +2,20 @@ package setup
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 
+	"github.com/openabstractions/abstraction-identity/fileid"
+	"github.com/openabstractions/abstraction-identity/go/recordfile"
 	"github.com/openabstractions/abstraction-provider-lemonade/go/server"
 )
 
-// stageModelPrefix names this step's temporary files beside their target.
-// The server refuses any file in the models folder that is not a weight, so
-// each run removes the ones a killed run left before it stages again.
+// stageModelPrefix is the legacy temporary name beside a model. A new
+// Add of the same model can keep ordinary files under those exact parents.
 const stageModelPrefix = ".stage-model-"
 
 // linkFile makes a hard link; tests replace it.
@@ -44,7 +46,7 @@ func StageModel(ctx context.Context, root, id string, sources map[string]string,
 
 // stageModel is StageModel under the setup lock, with the catalogue whose
 // staged files may be shared.
-func stageModel(ctx context.Context, root string, m server.ImageModel, catalogue []server.ImageModel, sources map[string]string, progress func(done, total int64) error) error {
+func stageModel(ctx context.Context, root string, m server.ImageModel, catalogue []server.ImageModel, sources map[string]string, progress func(done, total int64) error) (err error) {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -53,6 +55,9 @@ func stageModel(ctx context.Context, root string, m server.ImageModel, catalogue
 	}
 	if err := m.Valid(); err != nil {
 		return fmt.Errorf("%w: %w", ErrSelection, err)
+	}
+	if err := checkModelFolders(root); err != nil {
+		return err
 	}
 	selected, err := Read(SelectionPath(root))
 	if err != nil {
@@ -64,7 +69,12 @@ func stageModel(ctx context.Context, root string, m server.ImageModel, catalogue
 			return fmt.Errorf("%w: model path exceeds Lemonade's Windows path limit (%d characters)", ErrSelection, len(path))
 		}
 	}
-	if err := removeModelStaging(modelsDir, m); err != nil {
+	// Recover recorded downloads first. An Add of this exact model can
+	// also keep its unrecorded legacy temporary files out of the scan.
+	if err := recoverPlacements(root); err != nil {
+		return err
+	}
+	if err := keepModelStaging(ctx, root, m); err != nil {
 		return err
 	}
 	var total, done int64
@@ -78,40 +88,49 @@ func stageModel(ctx context.Context, root string, m server.ImageModel, catalogue
 		}
 		return nil
 	}
-	// Every file is placed beside its target first; only after all of them
-	// verify does any take its final name. A refusal returns each moved
-	// download to its source and removes each link.
+	// Verify every download and link before publishing any new model file.
 	type placed struct{ temp, target string }
 	var ready []placed
-	var moved placements
+	var moved *placements
+	var stage string
+	published := false
 	defer func() {
-		moved.restore()
-		for _, p := range ready {
-			_ = os.Remove(p.temp)
+		if moved == nil {
+			return
+		}
+		if published {
+			err = errors.Join(err, moved.done())
+		} else {
+			err = errors.Join(err, moved.restore())
 		}
 	}()
-	for _, f := range m.Files {
+	for i, f := range m.Files {
 		target := filepath.Join(modelsDir, f.CachePath())
-		if _, err := os.Lstat(target); err == nil {
+		if err := makeModelDirectory(ctx, root, filepath.Dir(target)); err != nil {
+			return err
+		}
+		if info, err := os.Lstat(target); err == nil {
+			if !info.Mode().IsRegular() {
+				return fmt.Errorf("%w: the existing %s file is not an ordinary file", ErrSelection, f.Role)
+			}
 			if err := checkDigestCtx(ctx, target, f.SHA256, account); err != nil {
-				return fmt.Errorf("%w: a staged %s file does not verify; remove the model in Setup and add it again: %v", ErrSelection, f.Role, err)
+				return fmt.Errorf("%w: a staged %s file does not verify: %w", ErrSelection, f.Role, err)
 			}
 			continue
 		} else if !os.IsNotExist(err) {
 			return err
 		}
-		if err := os.MkdirAll(filepath.Dir(target), 0700); err != nil {
-			return err
+		if moved == nil {
+			stage, err = newModelStage(root)
+			if err != nil {
+				return err
+			}
+			moved, err = newPlacements(root, stage)
+			if err != nil {
+				return err
+			}
 		}
-		temp, err := os.CreateTemp(filepath.Dir(target), stageModelPrefix)
-		if err != nil {
-			return err
-		}
-		tempName := temp.Name()
-		temp.Close()
-		if err := os.Remove(tempName); err != nil {
-			return err
-		}
+		tempName := filepath.Join(moved.journal.Stage, fmt.Sprint(i))
 		ready = append(ready, placed{tempName, target})
 		if shared := stagedCopy(ctx, modelsDir, f, catalogue); shared != "" {
 			// OA never makes a copy of a model for an engine (VISION
@@ -120,7 +139,7 @@ func stageModel(ctx context.Context, root string, m server.ImageModel, catalogue
 			if err := linkFile(shared, tempName); err != nil {
 				return fmt.Errorf("%w: the %s file of %s is already staged for another model and needs a hard link to it (%v); keep the provider's models folder on one volume that supports hard links, such as NTFS, and add the model again", ErrSelection, f.Role, m.ID, err)
 			}
-			if err := account(f.Bytes); err != nil {
+			if err := checkDigestCtx(ctx, tempName, f.SHA256, account); err != nil {
 				return err
 			}
 			continue
@@ -137,27 +156,29 @@ func stageModel(ctx context.Context, root string, m server.ImageModel, catalogue
 		}
 	}
 	for _, p := range ready {
-		if err := os.Rename(p.temp, p.target); err != nil {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if err := renameModel(p.temp, p.target); err != nil {
+			return fmt.Errorf("%w: the staged model can only be moved to a free name on the same volume: %w", ErrSelection, modelPathCause(err))
+		}
+	}
+	published = true
+	for _, f := range m.Files {
+		target := filepath.Join(modelsDir, f.CachePath())
+		if info, err := os.Lstat(target); err != nil {
+			return err
+		} else if !info.Mode().IsRegular() {
+			return fmt.Errorf("%w: the staged %s file is not an ordinary file", ErrSelection, f.Role)
+		}
+		if err := checkDigestCtx(ctx, target, f.SHA256, nil); err != nil {
 			return err
 		}
 	}
-	ready = nil
 	for _, f := range m.Files {
 		refs := filepath.Join(modelsDir, f.CacheFolder(), "refs", "main")
-		current, err := os.ReadFile(refs)
-		switch {
-		case err == nil && string(current) != f.Revision:
-			return fmt.Errorf("%w: %s is staged at another revision", ErrSelection, f.Repository)
-		case err == nil:
-			continue
-		case !os.IsNotExist(err):
-			return err
-		}
-		if err := os.MkdirAll(filepath.Dir(refs), 0700); err != nil {
-			return err
-		}
-		if err := writeAtomic(refs, []byte(f.Revision)); err != nil {
-			return err
+		if err := writeModelRef(ctx, root, &stage, refs, []byte(f.Revision)); err != nil {
+			return fmt.Errorf("the %s model reference: %w", f.Repository, err)
 		}
 	}
 	if slices.Contains(selected.Models, m.ID) {
@@ -176,7 +197,7 @@ func stageModel(ctx context.Context, root string, m server.ImageModel, catalogue
 		return err
 	}
 	if err := writeAtomicWithRetry(filepath.Join(configDir, "user_models.json"), registry, func(publish func() error) error {
-		return retryPublicationRename(ctx, publish)
+		return recordfile.RetryHeld(ctx, "user_models.json", publish)
 	}); err != nil {
 		return err
 	}
@@ -224,30 +245,78 @@ func stagedCopy(ctx context.Context, modelsDir string, f server.ModelFile, catal
 	return ""
 }
 
-// removeModelStaging removes the temporary files a killed run of this step
-// left beside m's targets.
-func removeModelStaging(modelsDir string, m server.ImageModel) error {
+// keepModelStaging keeps the unrecorded legacy temporary files beside this
+// model's exact targets. The prefix permits a move out of the scan, and
+// grants no authority to remove a file.
+func keepModelStaging(ctx context.Context, root string, m server.ImageModel) error {
+	provider, err := fileid.Open(ctx, fileid.Self, root, fileid.Options{})
+	if err != nil {
+		return err
+	}
+	defer provider.Close()
 	seen := map[string]bool{}
+	var files []string
 	for _, f := range m.Files {
-		dir := filepath.Dir(filepath.Join(modelsDir, f.CachePath()))
-		if seen[dir] {
+		parent := filepath.Join(filepath.Base(modelsDirFor(root)), filepath.Dir(f.CachePath()))
+		if seen[parent] {
 			continue
 		}
-		seen[dir] = true
-		entries, err := os.ReadDir(dir)
-		if os.IsNotExist(err) {
+		seen[parent] = true
+		names, err := legacyStagingNames(provider, parent)
+		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}
 		if err != nil {
 			return err
 		}
-		for _, entry := range entries {
-			if strings.HasPrefix(entry.Name(), stageModelPrefix) {
-				if err := os.Remove(filepath.Join(dir, entry.Name())); err != nil {
-					return err
-				}
-			}
+		files = append(files, names...)
+	}
+	if len(files) == 0 {
+		return nil
+	}
+	kept, err := modelDownloadName(root, "kept-")
+	if err != nil {
+		return err
+	}
+	if err := os.Mkdir(kept, 0700); err != nil {
+		return err
+	}
+	for i, name := range files {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		f, err := openStagedDownload(provider, root, filepath.Join(root, name))
+		if err != nil {
+			return err
+		}
+		err = renameModel(f.FileID().Path(), filepath.Join(kept, fmt.Sprint(i)))
+		f.Close()
+		if err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+func legacyStagingNames(provider fileid.Handle, parent string) ([]string, error) {
+	dir, err := provider.Beneath(parent, fileid.Options{Read: true})
+	if err != nil {
+		return nil, err
+	}
+	defer dir.Close()
+	entries, err := dir.File().ReadDir(-1)
+	if err != nil {
+		return nil, err
+	}
+	var files []string
+	for _, entry := range entries {
+		if !strings.HasPrefix(entry.Name(), stageModelPrefix) {
+			continue
+		}
+		if !entry.Type().IsRegular() {
+			return nil, fmt.Errorf("%w: the earlier model staging name %s is not an ordinary file", ErrSelection, entry.Name())
+		}
+		files = append(files, filepath.Join(parent, entry.Name()))
+	}
+	return files, nil
 }

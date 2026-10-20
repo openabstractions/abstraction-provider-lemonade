@@ -242,6 +242,11 @@ func TestPackagedSelectionDerivesPrivatePathsAndRuntimeIdentity(t *testing.T) {
 	if err := listen.CanEver(speech.Endpoint, listen.Program); err != nil {
 		t.Skipf("this platform's socket endpoint cannot carry Program proof: %v", err)
 	}
+	leafDone, err := listen.UseTestRuntimeLeaf(speech.Endpoint)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(leafDone)
 	served, err := provider.New(speech)
 	if err != nil {
 		t.Fatalf("a speech-only selection does not serve: %v", err)

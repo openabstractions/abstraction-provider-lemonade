@@ -91,7 +91,7 @@ func VerifyPackageDir(root string, m PackageManifest) error {
 // engine-config and engine-files.
 type Package struct {
 	ID, Version          string
-	ArchiveSHA256        string // the upstream archive Setup installs
+	ArchiveSHA256        string // the archive Setup installs
 	Program              string // the executable under Manifest.Name
 	ProgramSHA256        string
 	Manifest             PackageManifest
@@ -110,15 +110,24 @@ type Package struct {
 }
 
 // Packages lists every Lemonade release this provider build can run: one
-// entry per lemonade-engine pin of monitor/internal/setup/install_pins.json
+// entry per lemonade-engine pin of mcp-gateway/product/setup_install_pins.json
 // for windows/amd64, in the order the pins were added. It only grows while
-// install_pins.json carries a pin; monitor/internal/setup's
+// setup_install_pins.json carries a pin; monitor/internal/setup's
 // lemonade_pins_test.go refuses a pin the table does not know.
 var Packages = []Package{{
 	ID: "lemonade-embeddable-v2026.39.1-windows-amd64", Version: "v2026.39.1",
 	ArchiveSHA256: "235c2361be3a9729a06b92c97e40a9530ebb8e5088bd3334524472d6da7fbbca",
 	Program:       "lemond.exe", ProgramSHA256: "4a62f8193799eb6d0cc28975bcc72338bd6cc795e6f9d977c3012cc2adcc8df7",
 	Manifest: Lemonade2026391, SDBackend: SDCppVulkan, LlamaBackend: LlamaCppVulkanB10825,
+	BackendArchiveSHA256: "b9248856707de2e125538ede8a7dc71a9d800bba67e469e60881dae2a5a1c0a2",
+	ModelRevision:        "5f526678002e43af5551dadb73ce2e8c91b43afe",
+	WhisperBackend:       WhisperCppVulkan, KokoroBackend: KokorosB17,
+	Config: LockedConfig,
+}, {
+	ID: "lemonade-embeddable-v2026.39.1+oa.0.9.0-windows-amd64", Version: "v2026.39.1+oa.0.9.0",
+	ArchiveSHA256: "87c17d68d73bc197c8716d3311d05495d81d9bd6b650d17c0f80a9a14e1fa77e",
+	Program:       "lemond.exe", ProgramSHA256: "0c1477fa009590fa0621a156f5594e86804e6002cd96b2c25fdf3e80b7418f45",
+	Manifest: ordinaryPackage090, SDBackend: SDCppVulkan, LlamaBackend: LlamaCppVulkanB10825,
 	BackendArchiveSHA256: "b9248856707de2e125538ede8a7dc71a9d800bba67e469e60881dae2a5a1c0a2",
 	ModelRevision:        "5f526678002e43af5551dadb73ce2e8c91b43afe",
 	WhisperBackend:       WhisperCppVulkan, KokoroBackend: KokorosB17,
@@ -241,5 +250,23 @@ var Lemonade2026391 = PackageManifest{
 		{"resources/server_models.json", 73791, "df9f6a619d03ac01c88d0ff35279fa84b0c1d4c97306fbc0ca73b0d19751848a"},
 		{"resources/toolDefinitions.json", 8472, "e9fdfb5232760bb91c58dbecbded972ff4cf402f4f073afabf68be9175b9e94b"},
 		{"resources/vllm_model_config.json", 1718, "e404b2d2d2f8ceb3a6121d53fe438d7aa935af78ef6349ba025012ec02b2eb0d"},
+	},
+}
+
+// ordinaryPackage090 is the OA-built ordinary package. OA5646 approved its
+// receipt 837bf3a97eb2ee7191465fad99b8382db4599d5f3bc430c195b6a9aa8870b16c.
+// The archive retains the upstream internal directory layout.
+var ordinaryPackage090 = PackageManifest{
+	Name: "lemonade-embeddable-2026.39.1-windows-x64",
+	Files: []ManifestFile{
+		{"LICENSE", 19411, "83f746cbc5a64bc4f93a0f20304d1a50403bdd6e7f5e7bf739854caf6d3018a4"},
+		{"lemonade.exe", 3815424, "0808bd7b576acf1e2492a358cbc63c2b47f24cc9c98f906bf50ad1df0ef25d25"},
+		{"lemond.exe", 8410624, "0c1477fa009590fa0621a156f5594e86804e6002cd96b2c25fdf3e80b7418f45"},
+		{"resources/backend_versions.json", 8259, "fe33e078004117f0d5fda9be293e84b251d458052d06d25a008f7e92a97578ec"},
+		{"resources/bench_scenarios.json", 26304, "1af1863e243ff7d7b63ea7563f17ef1d8b01b3896b43b23ccf068077789923f2"},
+		{"resources/defaults.json", 3513, "173cd789895a678b536732bc4aa9464fc81df0d8aecefddb3b22c12a66f49cb9"},
+		{"resources/server_models.json", 71218, "2bb32fa556f39b9f232910b4484a466c3511b93a5b612bf8ad43d6bb03e42924"},
+		{"resources/toolDefinitions.json", 8289, "34ff4b9a43e502409719cc1cc9c04bc0de0a54c1cd65243c6841becb67591528"},
+		{"resources/vllm_model_config.json", 1653, "6ff6683e5b1924a8730b4142ba00a66297da360126f68ec6bb1a9bb7d6138929"},
 	},
 }

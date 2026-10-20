@@ -31,12 +31,11 @@ func withSetupLock(ctx context.Context, root string, work func() error) error {
 
 // Replace names what configure may replace in an existing private setup.
 type Replace struct {
-	// Backends replaces a backend folder that does not prove against its
-	// reviewed archive, and removes backend staging a killed configure left.
+	// Backends allows replacing a backend folder that fails its archive check
+	// on Windows. The earlier folder and any interrupted stages stay on disk.
 	Backends bool
-	// Model copies the private model again over one that exists, and
-	// removes model staging a killed configure left. A staged model that
-	// verifies is kept without it.
+	// Model publishes approved downloads and retains any previous private
+	// model folder. A staged model that verifies is kept without it.
 	Model bool
 }
 

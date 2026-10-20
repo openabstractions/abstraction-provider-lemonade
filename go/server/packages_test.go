@@ -76,3 +76,33 @@ func TestPackageTableRefusesUnsafeOrRepeatedVersions(t *testing.T) {
 		t.Fatalf("two backends of one family accepted: %v", err)
 	}
 }
+
+func TestOrdinaryPackageUsesReviewedVersionAndPairing(t *testing.T) {
+	const version = "v2026.39.1+oa.0.9.0"
+	const id = "lemonade-embeddable-v2026.39.1+oa.0.9.0-windows-amd64"
+	p, ok := FindPackage(version)
+	if !ok || p.ID != id || p.ArchiveSHA256 != "87c17d68d73bc197c8716d3311d05495d81d9bd6b650d17c0f80a9a14e1fa77e" ||
+		p.ProgramSHA256 != "0c1477fa009590fa0621a156f5594e86804e6002cd96b2c25fdf3e80b7418f45" || p.Program != "lemond.exe" {
+		t.Fatalf("ordinary package identity: %+v", p)
+	}
+	byID, ok := FindPackageID(id)
+	if !ok || byID.Version != version || byID.ArchiveSHA256 != p.ArchiveSHA256 {
+		t.Fatal("ordinary package selection does not bind the version and archive")
+	}
+	retained := Packages[0]
+	if retained.Version != "v2026.39.1" || retained.ArchiveSHA256 == p.ArchiveSHA256 ||
+		retained.ProgramSHA256 == p.ProgramSHA256 || retained.Manifest.Name != p.Manifest.Name || len(p.Manifest.Files) != 9 {
+		t.Fatalf("ordinary and retained packages do not have the expected distinct identities and layout")
+	}
+	if !sameManifest(p.SDBackend, retained.SDBackend) || !sameManifest(p.LlamaBackend, retained.LlamaBackend) ||
+		!sameManifest(p.WhisperBackend, retained.WhisperBackend) || !sameManifest(p.KokoroBackend, retained.KokoroBackend) ||
+		p.BackendArchiveSHA256 != retained.BackendArchiveSHA256 || p.ModelRevision != retained.ModelRevision {
+		t.Fatal("ordinary package changed the reviewed backend and model pairing")
+	}
+	models := filepath.Join(t.TempDir(), "engine-models")
+	locked, err := p.Config(models)
+	want, wantErr := retained.Config(models)
+	if err != nil || wantErr != nil || !bytes.Equal(locked, want) {
+		t.Fatalf("ordinary package changed the locked config: %v, %v", err, wantErr)
+	}
+}

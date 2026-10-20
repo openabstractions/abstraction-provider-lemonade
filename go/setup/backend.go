@@ -4,9 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/openabstractions/abstraction-facade/go/programfiles"
 	"github.com/openabstractions/abstraction-provider-lemonade/go/server"
@@ -114,58 +112,7 @@ func (a backendArchive) expanded() int64 {
 	return n
 }
 
-// Temporary names beside the backend folder, under Lemonade's
-// `<cache>/bin/<family>`: os.CreateTemp and os.MkdirTemp append the decimal
-// form of a random uint32.
-func (a backendArchive) archivePrefix() string { return "." + a.manifest.Variant + "-archive-" }
-func (a backendArchive) stagePrefix() string   { return "." + a.manifest.Variant + "-stage-" }
-
 func backendDir(cacheDir string) string { return vulkanArchive.manifest.Dir(cacheDir) }
-
-// A killed configure can leave only these adapter-created siblings. Do not
-// silently treat an otherwise valid backend as committed while they remain.
-func backendStaging(cacheDir string) ([]string, error) { return vulkanArchive.staging(cacheDir) }
-
-func (a backendArchive) staging(cacheDir string) ([]string, error) {
-	parent := filepath.Dir(a.manifest.Dir(cacheDir))
-	entries, err := os.ReadDir(parent)
-	if os.IsNotExist(err) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	var paths []string
-	for _, entry := range entries {
-		name := entry.Name()
-		if name == a.manifest.Variant+".previous" {
-			return nil, fmt.Errorf("%w: interrupted backend replacement backup", ErrSelection)
-		}
-		if backendTempName(name, a.archivePrefix()) && entry.Type().IsRegular() || backendTempName(name, a.stagePrefix()) && entry.IsDir() {
-			paths = append(paths, filepath.Join(parent, name))
-		} else if strings.HasPrefix(name, a.archivePrefix()) || strings.HasPrefix(name, a.stagePrefix()) {
-			return nil, fmt.Errorf("%w: unexpected backend staging entry", ErrSelection)
-		}
-	}
-	return paths, nil
-}
-
-// os.CreateTemp/MkdirTemp append the decimal form of a random uint32.
-func backendTempName(name, prefix string) bool {
-	if !strings.HasPrefix(name, prefix) {
-		return false
-	}
-	suffix := strings.TrimPrefix(name, prefix)
-	if len(suffix) < 1 || len(suffix) > 10 {
-		return false
-	}
-	for _, digit := range suffix {
-		if digit < '0' || digit > '9' {
-			return false
-		}
-	}
-	return true
-}
 
 // VerifyApprovedVulkanBackend is the admission gate preventing Lemonade from
 // silently fetching a missing or replaced backend on first model load.
@@ -184,7 +131,7 @@ func verifyApprovedVulkanBackend(cacheDir string) error {
 
 // verifyApprovedBackend proves one version's backend cache against p's
 // pairing: the sd.cpp folder is required, a llama.cpp folder is optional and
-// must be p's build, and no staging residue of either may remain.
+// must be p's build. Previous and staging folders do not serve.
 func verifyApprovedBackend(cacheDir string, p server.Package) error {
 	return verifyBackendFor(cacheDir, p, true)
 }
@@ -200,15 +147,6 @@ func verifyBackendFor(cacheDir string, p server.Package, requireSD bool) error {
 		return ErrSelection
 	}
 	speech := speechBackendsOf(p)
-	for _, m := range append([]server.BackendManifest{p.SDBackend, p.LlamaBackend}, speech...) {
-		residue, err := backendArchive{manifest: m}.staging(cacheDir)
-		if err != nil {
-			return err
-		}
-		if len(residue) != 0 {
-			return fmt.Errorf("%w: incomplete private backend staging", ErrSelection)
-		}
-	}
 	if err := server.CheckBackendTree(cacheDir, p.SDBackend, p.LlamaBackend, requireSD, speech...); err != nil {
 		return fmt.Errorf("%w: approved Vulkan backend: %w", ErrSelection, err)
 	}
@@ -295,20 +233,6 @@ func stageBackend(ctx context.Context, a backendArchive, cacheDir, archivePath s
 	if !filepath.IsAbs(cacheDir) || !filepath.IsAbs(archivePath) {
 		return ErrSelection
 	}
-	residue, err := a.staging(cacheDir)
-	if err != nil {
-		return err
-	}
-	if len(residue) != 0 {
-		if !replace {
-			return fmt.Errorf("%w: incomplete private backend staging requires --replace-backend", ErrSelection)
-		}
-		for _, path := range residue {
-			if err := os.RemoveAll(path); err != nil {
-				return err
-			}
-		}
-	}
 	_, stateDir := cacheLayout(cacheDir)
 	tree, err := a.manifest.StagedTree(cacheDir, stateDir)
 	if err != nil {
@@ -321,6 +245,9 @@ func stageBackend(ctx context.Context, a backendArchive, cacheDir, archivePath s
 		if err := backendFiles.Check(ctx, tree); err == nil {
 			return nil
 		}
+		if err := programfiles.RefuseElevated(); err != nil {
+			return fmt.Errorf("%w: %w", ErrSelection, err)
+		}
 		runtime, err := a.runtime.read(ctx, archivePath)
 		if err != nil {
 			return fmt.Errorf("%w: %w", ErrSelection, err)
@@ -329,22 +256,12 @@ func stageBackend(ctx context.Context, a backendArchive, cacheDir, archivePath s
 			extra[name] = data
 		}
 	}
-	parent := filepath.Dir(tree.Root)
-	if err := os.MkdirAll(parent, 0700); err != nil {
-		return err
-	}
-	stage, err := os.MkdirTemp(parent, a.stagePrefix())
-	if err != nil {
-		return err
-	}
-	defer os.RemoveAll(stage)
 	_, err = backendFiles.InstallFromArchive(ctx, programfiles.ArchiveInstall{
 		Archive:  programfiles.PinnedArchive{Path: archivePath, Size: a.size, SHA256: a.sha256},
 		Tree:     tree,
 		Prefix:   a.prefix,
 		Excluded: a.manifest.Excluded,
 		Extra:    extra,
-		Stage:    stage,
 		Replace:  replace,
 		Progress: progress,
 	})

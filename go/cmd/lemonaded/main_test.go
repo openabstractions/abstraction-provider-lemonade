@@ -9,12 +9,14 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/openabstractions/abstraction-facade/go-core/bootstrap"
+	"github.com/openabstractions/abstraction-facade/go-core/crashoutput"
 	"github.com/openabstractions/abstraction-identity/listen"
 	"github.com/openabstractions/abstraction-provider-lemonade/go/provider"
 	"github.com/openabstractions/abstraction-provider-lemonade/go/server"
@@ -210,11 +212,13 @@ func TestPackageVerbs(t *testing.T) {
 		t.Fatal("exit codes")
 	}
 	out.Reset()
-	if err := packageCommand(context.Background(), root, []string{"retire", "--version", "v2026.39.1"}, &out, io.Discard); err != nil {
-		t.Fatalf("retiring a version with no folders: %v", err)
+	absent := filepath.Join(root, "unused")
+	err = packageCommand(context.Background(), absent, []string{"retire", "--version", "v2026.39.1"}, &out, io.Discard)
+	if exitCode(err) != 2 || out.Len() != 0 {
+		t.Fatalf("retire did not refuse: exit %d, %v, %q", exitCode(err), err, out.String())
 	}
-	if got, want := out.String(), "{\"version\":1,\"ok\":true}\n"; got != want {
-		t.Fatalf("retire reply %q, want %q", got, want)
+	if _, err := os.Lstat(absent); !os.IsNotExist(err) {
+		t.Fatalf("retire touched an unused provider root: %v", err)
 	}
 }
 
@@ -400,9 +404,17 @@ func TestModelAddVerb(t *testing.T) {
 func TestRootOptions(t *testing.T) {
 	t.Cleanup(func() { stateRoot = ""; setup.UsePackagesDir("") })
 	state, dir := filepath.Join(t.TempDir(), "state"), filepath.Join(t.TempDir(), "apps")
-	rest, err := applyRootOptions([]string{"configure", "--state", state, "--activate-reviewed-package", "--dir=" + dir, "--speech-only"})
+	rest, roots, err := readRootOptions([]string{"configure", "--state", state, "--activate-reviewed-package", "--dir=" + dir, "--speech-only"})
 	if err != nil || strings.Join(rest, " ") != "configure --activate-reviewed-package --speech-only" {
 		t.Fatalf("rest %q: %v", rest, err)
+	}
+	for _, path := range []string{state, dir} {
+		if _, err := os.Lstat(path); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("parsing root options touched a folder: %v", err)
+		}
+	}
+	if err := roots.apply(); err != nil {
+		t.Fatal(err)
 	}
 	if root, err := providerRoot(); err != nil || root != state {
 		t.Fatalf("provider root %s: %v", root, err)
@@ -410,10 +422,10 @@ func TestRootOptions(t *testing.T) {
 	if got, err := setup.PackagesDir(); err != nil || got != dir {
 		t.Fatalf("packages folder %s: %v", got, err)
 	}
-	if err := checkServeEndpoint("lemonade-image"); !errors.Is(err, setup.ErrSelection) {
+	if err := checkServeEndpoint(stateRoot, "lemonade-image"); !errors.Is(err, setup.ErrSelection) {
 		t.Fatalf("serve --endpoint with --state: %v", err)
 	}
-	if err := checkServeEndpoint(""); err != nil {
+	if err := checkServeEndpoint(stateRoot, ""); err != nil {
 		t.Fatalf("serve with --state: %v", err)
 	}
 	// A folder open to other accounts is refused (setup.EnsurePrivateFolder).
@@ -424,7 +436,11 @@ func TestRootOptions(t *testing.T) {
 		}
 	}
 	for _, args := range [][]string{{"--state", "relative"}, {"--dir"}, {"--state", state, "--state", state}, {"--dir=relative"}, {"--state", open}} {
-		if _, err := applyRootOptions(args); !errors.Is(err, setup.ErrSelection) {
+		_, roots, err := readRootOptions(args)
+		if err == nil {
+			err = roots.apply()
+		}
+		if !errors.Is(err, setup.ErrSelection) {
 			t.Fatalf("%q: %v", args, err)
 		}
 	}
@@ -432,7 +448,146 @@ func TestRootOptions(t *testing.T) {
 	if root, err := providerRoot(); err != nil || root == state {
 		t.Fatalf("default root %s: %v", root, err)
 	}
-	if err := checkServeEndpoint("lemonade-image"); err != nil {
+	if err := checkServeEndpoint(stateRoot, "lemonade-image"); err != nil {
 		t.Fatalf("serve --endpoint without --state: %v", err)
 	}
+}
+
+func TestServeRequiresResourceEndpointBeforeProviderState(t *testing.T) {
+	t.Setenv("ABSTRACTION_RESOURCE_ENDPOINT", "")
+	t.Setenv("OA_TEST_ALLOW_INSTALLED_RUNTIME", "")
+	previous := stateRoot
+	t.Cleanup(func() { stateRoot = previous })
+	state, packages := filepath.Join(t.TempDir(), "state"), filepath.Join(t.TempDir(), "packages")
+	for _, args := range [][]string{
+		{"--state", state, "--dir=" + packages},
+		{"--dir", packages, "serve", "--endpoint", "lemonade-image"},
+		{"--endpoint", "fixture-provider", "--state", state, "--dir=" + packages},
+	} {
+		err := runCommand(args)
+		if !errors.Is(err, bootstrap.ErrNoTrustedInstallation) || !strings.Contains(err.Error(), "resource endpoint:") {
+			t.Fatalf("%q: resource resolver cause not reported: %v", args, err)
+		}
+		for _, path := range []string{state, packages} {
+			if _, err := os.Lstat(path); !errors.Is(err, os.ErrNotExist) {
+				t.Fatalf("refused serve changed %s: %v", path, err)
+			}
+		}
+		if stateRoot != previous {
+			t.Fatal("refused serve changed the selected provider state")
+		}
+	}
+	t.Setenv("ABSTRACTION_RESOURCE_ENDPOINT", "fixture-resource")
+	if endpoint, err := resourceEndpoint(); err != nil || endpoint != "fixture-resource" {
+		t.Fatalf("explicit environment resource endpoint changed: %q, %v", endpoint, err)
+	}
+	if err := runCommand([]string{"--state", state}); err == nil || !strings.Contains(err.Error(), "choose Lemonade and a model") {
+		t.Fatalf("explicit endpoint did not reach the existing selection path: %v", err)
+	}
+}
+
+func TestPackageRetireLeavesRootsUntouched(t *testing.T) {
+	const child = "OA_LEMONADED_RETIRE_ROOT_TEST_CHILD"
+	if os.Getenv(child) == "1" {
+		if len(flag.Args()) == 0 {
+			t.Fatal("expected the fixture command")
+		}
+		os.Args = append(os.Args[:1], flag.Args()...)
+		main()
+		return
+	}
+
+	base := t.TempDir()
+	state := filepath.Join(base, "state")
+	packages := filepath.Join(base, "apps")
+	run := func(t *testing.T, args ...string) (int, string) {
+		t.Helper()
+		args = append([]string{"-test.run=^TestPackageRetireLeavesRootsUntouched$", "--"}, args...)
+		cmd := exec.CommandContext(t.Context(), os.Args[0], args...)
+		cmd.Dir = base
+		cmd.Env = append(os.Environ(), child+"=1", crashoutput.CrashOutputVariable+"=")
+		output, err := cmd.CombinedOutput()
+		if err == nil {
+			return 0, strings.TrimSpace(string(output))
+		}
+		var exited *exec.ExitError
+		if !errors.As(err, &exited) {
+			t.Fatalf("run lemonade command: %v", err)
+		}
+		return exited.ExitCode(), strings.TrimSpace(string(output))
+	}
+
+	const refused = "lemonade setup: package refused"
+	const invalid = "lemonade setup: invalid selection"
+	argumentRefusal := strings.TrimSpace(packageUsage + invalid)
+	for _, test := range []struct {
+		name string
+		args []string
+		code int
+		want string
+	}{
+		{"state before package", []string{"--state", state, "package", "retire", "--version", "fixture"}, 2, refused},
+		{"state after flags", []string{"package", "retire", "--version", "fixture", "--state=" + state}, 2, refused},
+		{"dir between command words", []string{"package", "--dir=" + packages, "retire", "--version", "fixture"}, 2, refused},
+		{"dir before flags", []string{"package", "retire", "--dir", packages, "--version", "fixture"}, 2, refused},
+		{"both roots", []string{"--dir", packages, "package", "--state=" + state, "retire", "--version=fixture"}, 2, refused},
+		{"extra argument", []string{"package", "retire", "--dir", packages, "--version=fixture", "extra"}, 1, argumentRefusal},
+		{"missing version", []string{"package", "retire", "--state", state}, 1, argumentRefusal},
+		{"missing state value", []string{"package", "retire", "--dir=" + packages, "--state"}, 1, invalid + ": --state needs a folder"},
+		{"missing dir value", []string{"package", "retire", "--state=" + state, "--dir"}, 1, invalid + ": --dir needs a folder"},
+		{"repeated state", []string{"--state=" + state, "package", "retire", "--state", state}, 1, invalid + ": --state is given twice"},
+		{"repeated dir", []string{"package", "--dir", packages, "retire", "--dir=" + packages}, 1, invalid + ": --dir is given twice"},
+		{"relative state", []string{"package", "retire", "--dir=" + packages, "--state=relative"}, 1, invalid + ": --state must name an absolute folder"},
+		{"empty dir", []string{"package", "retire", "--state=" + state, "--dir="}, 1, invalid + ": --dir must name an absolute folder"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if code, output := run(t, test.args...); code != test.code || output != test.want {
+				t.Fatalf("exit %d, output %q, want %d and %q", code, output, test.code, test.want)
+			}
+			for _, path := range []string{state, packages} {
+				if _, err := os.Lstat(path); !errors.Is(err, os.ErrNotExist) {
+					t.Fatalf("retirement changed %s: %v", path, err)
+				}
+			}
+		})
+	}
+
+	t.Run("other package verb initializes its roots", func(t *testing.T) {
+		control := t.TempDir()
+		state, packages := filepath.Join(control, "state"), filepath.Join(control, "apps")
+		if code, output := run(t, "--state="+state, "package", "--dir", packages, "check", "--help"); code != 0 || !strings.HasPrefix(output, "Usage:") {
+			t.Fatalf("package check help: exit %d, output %q", code, output)
+		}
+		for _, path := range []string{state, packages} {
+			if info, err := os.Lstat(path); err != nil || !info.IsDir() {
+				t.Fatalf("package check did not initialize %s: %v", path, err)
+			}
+		}
+	})
+
+	t.Run("existing state and package descriptor stay in place", func(t *testing.T) {
+		state, packages := t.TempDir(), t.TempDir()
+		files := map[string]string{
+			filepath.Join(state, "selection.json"):     `{"fixture":"selection"}`,
+			filepath.Join(packages, "descriptor.json"): `{"fixture":"descriptor"}`,
+		}
+		for path, value := range files {
+			if err := os.WriteFile(path, []byte(value), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if code, output := run(t, "package", "retire", "--state", state, "--dir="+packages, "--version=fixture"); code != 2 || output != refused {
+			t.Fatalf("package retire: exit %d, output %q", code, output)
+		}
+		for path, want := range files {
+			raw, err := os.ReadFile(path)
+			if err != nil || string(raw) != want {
+				t.Fatalf("retirement changed %s: %q, %v", path, raw, err)
+			}
+			entries, err := os.ReadDir(filepath.Dir(path))
+			if err != nil || len(entries) != 1 || entries[0].Name() != filepath.Base(path) {
+				t.Fatalf("retirement changed the contents of %s: %v, %v", filepath.Dir(path), entries, err)
+			}
+		}
+	})
 }

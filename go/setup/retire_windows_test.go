@@ -9,10 +9,8 @@ import (
 	"github.com/openabstractions/abstraction-facade/go/programfiles"
 )
 
-// package retire is refused while a launch holds the version's files, as a
-// running engine holds them (INF-F4), and leaves everything in place; once
-// the hold is released it removes the version.
-func TestPackageRetireIsRefusedWhileALaunchHoldsTheVersion(t *testing.T) {
+// A held read handle changes neither the refusal nor the kept files.
+func TestPackageRetireKeepsFilesWithOrWithoutAnOpenHandle(t *testing.T) {
 	f := newActivationFixture(t)
 	ctx := context.Background()
 	if err := activatePackage(ctx, f.root, "vB", "", "", false, f.steps); err != nil {
@@ -27,7 +25,7 @@ func TestPackageRetireIsRefusedWhileALaunchHoldsTheVersion(t *testing.T) {
 		t.Fatal(err)
 	}
 	err = RetirePackage(ctx, f.root, "vA")
-	if !errors.Is(err, ErrHeld) {
+	if !errors.Is(err, ErrPackageRefused) {
 		hold.Release()
 		t.Fatalf("a held version was retired: %v", err)
 	}
@@ -40,10 +38,10 @@ func TestPackageRetireIsRefusedWhileALaunchHoldsTheVersion(t *testing.T) {
 	if err := hold.Release(); err != nil {
 		t.Fatal(err)
 	}
-	if err := RetirePackage(ctx, f.root, "vA"); err != nil {
-		t.Fatalf("retire after the launch exited: %v", err)
+	if err := RetirePackage(ctx, f.root, "vA"); !errors.Is(err, ErrPackageRefused) {
+		t.Fatalf("retire after the handle closed did not refuse: %v", err)
 	}
-	if _, err := os.Lstat(CacheDirFor(f.root, "vA")); !os.IsNotExist(err) {
-		t.Fatalf("vA's cache remains: %v", err)
+	if _, err := os.Lstat(CacheDirFor(f.root, "vA")); err != nil {
+		t.Fatalf("vA's cache was lost: %v", err)
 	}
 }

@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
-	"time"
 
 	"golang.org/x/sys/windows"
 )
@@ -36,7 +35,7 @@ func TestEachLaunchRunsThePackageTheBindingNamesThen(t *testing.T) {
 	var mu sync.Mutex
 	current := a
 	cfg := Config{
-		Port: freePort(t), Models: []string{"user.ApprovedKlein"}, Ready: 3 * time.Second,
+		Port: freePort(t), Models: []string{"user.ApprovedKlein"}, Ready: fixtureReady(t),
 		TempDir: filepath.Join(base, "engine-temp"), ModelsDir: filepath.Join(base, "engine-models"),
 		Bind: func(context.Context) (Binding, error) {
 			mu.Lock()

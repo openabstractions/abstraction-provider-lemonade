@@ -8,19 +8,15 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/openabstractions/abstraction-facade/go/programfiles"
+	"github.com/openabstractions/abstraction-provider-kit/go/noreplace"
 	"github.com/openabstractions/abstraction-provider-lemonade/go/server"
 )
 
-// Setup moves the provider's binding from one installed Lemonade version to
-// the next through three verbs (research/lemonade-updates/DECISION.md,
-// point 2): CheckPackage proves a staged tree, ActivatePackage binds it, and
-// RetirePackage removes what the provider kept for a version it no longer
-// runs. Only Setup calls them; Setup's journal stays the authority over
-// which version is installed.
+// Setup moves the provider's binding between known installed versions:
+// CheckPackage proves a staged tree, and ActivatePackage binds it. Setup's
+// journal stays the authority over which version is installed.
 
-// ErrHeld reports a version whose files a launch holds; retire it again once
-// the engine has exited.
+// ErrHeld is the existing command classification for files held by a launch.
 var ErrHeld = errors.New("lemonade setup: held")
 
 // ErrPackageRefused reports a definitive refusal of a package version: an
@@ -163,20 +159,6 @@ func activatePackage(ctx context.Context, root, version, sdBackendArchive, llama
 // files, which hashes the copy in full.
 func seedBackend(ctx context.Context, fromCache, toCache string, m server.BackendManifest, bound server.Package) error {
 	target := m.Dir(toCache)
-	a := backendArchive{manifest: m}
-	// A copy a killed activation left behind is this function's own; the
-	// version it was for is not bound, and the caller holds the setup lock.
-	if entries, err := os.ReadDir(filepath.Dir(target)); err == nil {
-		for _, entry := range entries {
-			if entry.IsDir() && backendTempName(entry.Name(), a.stagePrefix()) {
-				if err := os.RemoveAll(filepath.Join(filepath.Dir(target), entry.Name())); err != nil {
-					return err
-				}
-			}
-		}
-	} else if !os.IsNotExist(err) {
-		return err
-	}
 	if _, err := os.Lstat(target); err == nil {
 		return nil
 	} else if !os.IsNotExist(err) {
@@ -197,11 +179,10 @@ func seedBackend(ctx context.Context, fromCache, toCache string, m server.Backen
 	if err := os.MkdirAll(filepath.Dir(target), 0700); err != nil {
 		return err
 	}
-	stage, err := os.MkdirTemp(filepath.Dir(target), a.stagePrefix())
+	stage, err := os.MkdirTemp(filepath.Dir(target), "."+m.Variant+"-stage-")
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(stage)
 	names := []string{"version.txt"}
 	for _, f := range m.Required() {
 		names = append(names, f.Name)
@@ -214,7 +195,7 @@ func seedBackend(ctx context.Context, fromCache, toCache string, m server.Backen
 			return err
 		}
 	}
-	return os.Rename(stage, target)
+	return noreplace.RenameNew(stage, target)
 }
 
 func copyExclusive(from, to string) error {
@@ -231,46 +212,7 @@ func copyExclusive(from, to string) error {
 	return errors.Join(copyErr, out.Close())
 }
 
-// RetirePackage removes what the provider kept for version: its cache with
-// the paired backends, its config folder and its engine-file records. It
-// refuses the selected version, and returns ErrHeld while a launch holds the
-// version's files: the cache folder first moves to a sibling name, which
-// Windows refuses while a file in it is open. It never touches the private
-// model, the content store or the selection. The package folder is Setup's
-// to remove.
-func RetirePackage(ctx context.Context, root, version string) error {
-	p, ok := server.FindPackage(version)
-	if !ok {
-		return fmt.Errorf("%w: %w: %q", ErrPackageRefused, server.ErrUnknownPackage, version)
-	}
-	return withSetupLock(ctx, root, func() error {
-		selected, err := Read(SelectionPath(root))
-		if err != nil && !os.IsNotExist(err) {
-			return err
-		}
-		if err == nil && selected.Package == p.ID {
-			return fmt.Errorf("%w: Lemonade %s is the selected version", ErrPackageRefused, p.Version)
-		}
-		cache := CacheDirFor(root, p.Version)
-		aside := filepath.Join(filepath.Dir(cache), "."+p.Version+".retiring")
-		if _, err := os.Lstat(cache); err == nil {
-			if _, err := os.Lstat(aside); err == nil {
-				return fmt.Errorf("%w: %s and %s both exist; remove %s, then retry", ErrSelection, cache, aside, aside)
-			}
-			if err := os.Rename(cache, aside); err != nil {
-				return fmt.Errorf("%w: Lemonade %s is in use: %w", ErrHeld, p.Version, err)
-			}
-		} else if !os.IsNotExist(err) {
-			return err
-		}
-		if err := programfiles.UnlockWithin(aside); err != nil {
-			return err
-		}
-		for _, folder := range []string{aside, ConfigDirFor(root, p.Version), StateDirFor(root, p.Version)} {
-			if err := os.RemoveAll(folder); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
+// RetirePackage refuses retirement before opening the provider's setup state.
+func RetirePackage(_ context.Context, _, _ string) error {
+	return ErrPackageRefused
 }

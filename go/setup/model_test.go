@@ -108,6 +108,10 @@ func TestStageBF16VerifiesBeforePrivatePublication(t *testing.T) {
 	if err := os.MkdirAll(stale, 0700); err != nil {
 		t.Fatal(err)
 	}
+	staleFile := filepath.Join(stale, "retained")
+	if err := os.WriteFile(staleFile, []byte("stale bytes"), 0600); err != nil {
+		t.Fatal(err)
+	}
 	ready, err = probeBF16(context.Background(), root, ConfigDirFor(root, testPackage.Version), testPackage.Config, files)
 	if ready || !errors.Is(err, ErrSelection) {
 		t.Fatalf("stale stage reported ready: %v, %v", ready, err)
@@ -116,8 +120,9 @@ func TestStageBF16VerifiesBeforePrivatePublication(t *testing.T) {
 	if err := stageBF16(context.Background(), root, testPackage, files, nil, true); err != nil {
 		t.Fatalf("explicit recovery failed: %v", err)
 	}
-	if _, err := os.Stat(stale); !os.IsNotExist(err) {
-		t.Fatal("owned stale stage not cleaned")
+	requireBytes(t, staleFile, "stale bytes")
+	if ready, err := probeBF16(context.Background(), root, ConfigDirFor(root, testPackage.Version), testPackage.Config, files); !ready || err != nil {
+		t.Fatalf("the old stage changed a complete live model's readiness: %v, %v", ready, err)
 	}
 }
 

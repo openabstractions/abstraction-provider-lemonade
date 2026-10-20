@@ -9,9 +9,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	inference "github.com/openabstractions/abstraction-inference/go"
+	"github.com/openabstractions/abstraction-provider-kit/go/kokoro"
 	"github.com/openabstractions/abstraction-provider-kit/go/providerhost"
 	"github.com/openabstractions/abstraction-provider-lemonade/go/server"
 	"github.com/openabstractions/abstraction-resource/go/gpufault"
@@ -86,9 +89,23 @@ func New(cfg Config) (*Provider, error) {
 		engine.SpeechEngine = speaker{server: s, client: s.HTTP(), onError: cfg.OnError}
 	}
 	engine.Admit = admitter(s, host, held.ensure, cfg.OnError)
+	bindings := lemondEngineBindings(host.HostProfiles())
+	engine.EngineBindings = func() []router.Engine { return bindings }
 	native, err := providerhost.NewEngine(engine)
 	if err != nil {
 		return nil, err
+	}
+	// The endpoint states each declared model's capabilities on chat@3, the
+	// speech model's voices among them, which the runtime's router reports
+	// as each alias's capabilities.
+	native.Service.ModelCapabilities = func() ([]string, map[string]*router.ModelCapabilities) {
+		caps := map[string]*router.ModelCapabilities{}
+		for _, model := range declared {
+			if c := host.CapabilitiesFor(model); c != nil {
+				caps[model] = c
+			}
+		}
+		return declared, caps
 	}
 	// The idle stop and the speech crash handling see every admitted or
 	// running operation of the provider, image work included.
@@ -112,6 +129,30 @@ func New(cfg Config) (*Provider, error) {
 	return &Provider{Host: native, Server: s, card: held}, nil
 }
 
+// lemondBindingReason is the reason every engine lemond starts states for its
+// loopback binding (architect ruling 2026-11-28 G).
+const lemondBindingReason = "lemond and the engines it starts serve loopback TCP with per-launch keys until stage E5 reaches them through engine-launch@1"
+
+// lemondEngines are the engines lemond starts for each profile, by the
+// engine id this provider's declaration names them with (server.DeclareEngineFacts).
+var lemondEngines = map[string]string{
+	router.ProfileImage:         "sdcpp",
+	router.ProfileTranscription: "whispercpp",
+	router.ProfileSpeech:        "kokoros",
+}
+
+// lemondEngineBindings is each served profile's engine with lemond's
+// loopback binding and its reason, which the endpoint description states.
+func lemondEngineBindings(profiles []string) []router.Engine {
+	var out []router.Engine
+	for _, profile := range profiles {
+		if id, ok := lemondEngines[profile]; ok {
+			out = append(out, router.Engine{ID: id, Binding: "loopback", BindingReason: lemondBindingReason})
+		}
+	}
+	return out
+}
+
 // servedHost is the router host for the owned Lemonade s and every model it
 // serves, in profile order. Each model serves only its own profile, read from
 // the server's one table (server.ProfileModels, ROUTE-D9). The image profile
@@ -130,7 +171,34 @@ func servedHost(name string, s *server.Server) (*router.Host, []string) {
 		extensions[key] = true
 	}
 	host.SupportedExtensions = map[string]map[string]bool{router.ProfileImage: extensions}
+	if slices.Contains(byProfile[router.ProfileSpeech], kokoro.KokoroV1) {
+		host.DeclareModel(kokoro.KokoroV1, &router.ModelCapabilities{Voices: kokoroVoices()}, nil)
+	}
 	return host, declared
+}
+
+// kokoroVoices are the voices the speaker admits (kokoro.Voices), by id, as
+// the speech alias states them. The name is the id's word after the accent
+// and gender prefix, capitalised. The language follows the prefix's first
+// letter, which fixes espeak-ng's language: en-US for an American (a) voice
+// and en-GB for a British (b) one.
+func kokoroVoices() []router.Voice {
+	ids := kokoro.Voices()
+	slices.Sort(ids)
+	out := make([]router.Voice, 0, len(ids))
+	for _, id := range ids {
+		_, word, _ := strings.Cut(id, "_")
+		language := "en-US"
+		if strings.HasPrefix(id, "b") {
+			language = "en-GB"
+		}
+		v := router.Voice{ID: id, Languages: []string{language}}
+		if word != "" {
+			v.Name = strings.ToUpper(word[:1]) + word[1:]
+		}
+		out = append(out, v)
+	}
+	return out
 }
 
 // admitter is the provider's admission hook (INF-A5). A model the server's

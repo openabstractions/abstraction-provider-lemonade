@@ -7,14 +7,15 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/openabstractions/abstraction-provider-lemonade/go/server"
 )
 
 // configureFixture is a provider root with a staged private model whose
-// downloads are gone, a staged image backend and a llama.cpp folder of
-// another build, and steps that stand for the reviewed package.
+// downloads are gone, a staged image backend and steps that stand for the
+// reviewed package. It can start with a llama.cpp folder of another build.
 type configureFixture struct {
 	root     string
 	pins     []weightPin
@@ -25,6 +26,11 @@ type configureFixture struct {
 }
 
 func newConfigureFixture(t *testing.T) *configureFixture {
+	t.Helper()
+	return configureFixtureWithBackend(t, true)
+}
+
+func configureFixtureWithBackend(t *testing.T, staleLlama bool) *configureFixture {
 	t.Helper()
 	// The model path limit (CheckModelPath) needs a short root.
 	root, err := modelFixtureRoot(t, "oa-klein-")
@@ -55,12 +61,14 @@ func newConfigureFixture(t *testing.T) *configureFixture {
 	if err := stageBackends(context.Background(), cache, []stagedArchive{{sd, sdZip}}, false, verify); err != nil {
 		t.Fatal(err)
 	}
-	stale := llama.manifest.Dir(cache)
-	if err := os.MkdirAll(stale, 0700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(stale, "version.txt"), []byte("b10723\n"), 0600); err != nil {
-		t.Fatal(err)
+	if staleLlama {
+		stale := llama.manifest.Dir(cache)
+		if err := os.MkdirAll(stale, 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(stale, "version.txt"), []byte("b10723\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	f.archives = []stagedArchive{{sd, sdZip}, {llama, llamaZip}}
 	f.steps = engineSteps{
@@ -101,14 +109,26 @@ func TestConfigureReplacesABackendWithoutCopyingTheModel(t *testing.T) {
 	if !errors.Is(err, ErrSelection) || f.installs != 0 {
 		t.Fatalf("a backend of another build was replaced without --replace-backend: %v", err)
 	}
-	if err := configureReviewed(context.Background(), f.root, testPackage, f.archives, f.pins, Replace{Backends: true}, f.steps); err != nil {
-		t.Fatalf("backend replacement needed the model again: %v", err)
-	}
-	if f.installs != 1 {
-		t.Fatalf("engine files installed %d times", f.installs)
-	}
+	err = configureReviewed(context.Background(), f.root, testPackage, f.archives, f.pins, Replace{Backends: true}, f.steps)
 	if after := f.modelStamp(t); !os.SameFile(before, after) || !after.ModTime().Equal(before.ModTime()) {
 		t.Fatal("backend replacement touched the private model")
+	}
+	if runtime.GOOS != "windows" {
+		if !errors.Is(err, ErrSelection) || f.installs != 0 {
+			t.Fatalf("an existing Unix backend was accepted for replacement: %v", err)
+		}
+		cache := CacheDirFor(f.root, testPackage.Version)
+		stale := f.archives[1].a.manifest.Dir(cache)
+		if data, err := os.ReadFile(filepath.Join(stale, "version.txt")); err != nil || string(data) != "b10723\n" {
+			t.Fatalf("the refused backend changed: %q, %v", data, err)
+		}
+		if _, err := Read(SelectionPath(f.root)); !os.IsNotExist(err) {
+			t.Fatalf("the refused configure reported a selection: %v", err)
+		}
+		return
+	}
+	if err != nil || f.installs != 1 {
+		t.Fatalf("backend replacement installed engine files %d times: %v", f.installs, err)
 	}
 	if _, err := Read(SelectionPath(f.root)); err != nil {
 		t.Fatalf("configure saved no selection: %v", err)
@@ -120,7 +140,8 @@ func TestConfigureReplacesABackendWithoutCopyingTheModel(t *testing.T) {
 // It needs a configured install, and backend replacement intent for a
 // folder of another build.
 func TestEngineFilesStepLeavesThePrivateModelUntouched(t *testing.T) {
-	f := newConfigureFixture(t)
+	replace := runtime.GOOS == "windows"
+	f := configureFixtureWithBackend(t, replace)
 	if err := installEngineFiles(context.Background(), f.root, f.archives, true, f.steps); !errors.Is(err, ErrSelection) || f.installs != 0 {
 		t.Fatalf("the engine-files step ran without a configured install: %v", err)
 	}
@@ -132,10 +153,12 @@ func TestEngineFilesStepLeavesThePrivateModelUntouched(t *testing.T) {
 		t.Fatal(err)
 	}
 	changed := f.modelStamp(t)
-	if err := installEngineFiles(context.Background(), f.root, f.archives, false, f.steps); !errors.Is(err, ErrSelection) || f.installs != 0 {
-		t.Fatalf("a backend of another build was replaced without --replace-backend: %v", err)
+	if replace {
+		if err := installEngineFiles(context.Background(), f.root, f.archives, false, f.steps); !errors.Is(err, ErrSelection) || f.installs != 0 {
+			t.Fatalf("a backend of another build was replaced without --replace-backend: %v", err)
+		}
 	}
-	if err := installEngineFiles(context.Background(), f.root, f.archives, true, f.steps); err != nil {
+	if err := installEngineFiles(context.Background(), f.root, f.archives, replace, f.steps); err != nil {
 		t.Fatalf("the engine-files step refused: %v", err)
 	}
 	if err := installEngineFiles(context.Background(), f.root, nil, false, f.steps); err != nil {

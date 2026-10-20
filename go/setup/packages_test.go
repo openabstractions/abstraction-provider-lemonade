@@ -287,9 +287,9 @@ func TestPackageActivateSelectsTheVersionLast(t *testing.T) {
 }
 
 // A process killed while it copied vA's backend for vB leaves its staging
-// folder beside vB's backend folder. vB is not bound, so the next activation
-// removes the leftover under the setup lock and completes.
-func TestPackageActivateClearsAnInterruptedBackendCopy(t *testing.T) {
+// folder beside vB's backend folder. The next activation keeps that folder
+// and uses a fresh stage for its own copy.
+func TestPackageActivateKeepsAnInterruptedBackendCopy(t *testing.T) {
 	f := newActivationFixture(t)
 	parent := filepath.Dir(f.sd.manifest.Dir(CacheDirFor(f.root, "vB")))
 	leftover := filepath.Join(parent, ".vulkan-stage-123456789")
@@ -305,8 +305,8 @@ func TestPackageActivateClearsAnInterruptedBackendCopy(t *testing.T) {
 	if f.selected(t) != f.b.ID {
 		t.Fatalf("the selection stayed at %s", f.selected(t))
 	}
-	if _, err := os.Lstat(leftover); !os.IsNotExist(err) {
-		t.Fatalf("the leftover copy remains: %v", err)
+	if data, err := os.ReadFile(filepath.Join(leftover, "sd-server.exe")); err != nil || string(data) != "s" {
+		t.Fatalf("the earlier copy changed: %q, %v", data, err)
 	}
 }
 
@@ -395,10 +395,9 @@ func TestPackageActivateRefusalKeepsTheSelection(t *testing.T) {
 	}
 }
 
-// package retire refuses the selected version and otherwise removes the
-// version's cache, config and records; it never touches the private model,
-// the content store or the selection.
-func TestPackageRetireRemovesOnlyTheVersionsFolders(t *testing.T) {
+// Retire leaves the selection, private model, store and every version's
+// files intact, including a version that has no cache.
+func TestPackageRetireKeepsEveryVersionAndProviderState(t *testing.T) {
 	f := newActivationFixture(t)
 	ctx := context.Background()
 	if err := activatePackage(ctx, f.root, "vB", "", "", false, f.steps); err != nil {
@@ -414,15 +413,14 @@ func TestPackageRetireRemovesOnlyTheVersionsFolders(t *testing.T) {
 	if err := os.MkdirAll(StateDirFor(f.root, "vA"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := RetirePackage(ctx, f.root, "vB"); !errors.Is(err, ErrPackageRefused) {
-		t.Fatalf("the selected version was retired: %v", err)
+	for _, version := range []string{"vA", "vB", "vZ"} {
+		if err := RetirePackage(ctx, f.root, version); !errors.Is(err, ErrPackageRefused) {
+			t.Fatalf("retire did not refuse %s: %v", version, err)
+		}
 	}
-	if err := RetirePackage(ctx, f.root, "vA"); err != nil {
-		t.Fatal(err)
-	}
-	for _, gone := range []string{CacheDirFor(f.root, "vA"), ConfigDirFor(f.root, "vA"), StateDirFor(f.root, "vA")} {
-		if _, err := os.Lstat(gone); !os.IsNotExist(err) {
-			t.Fatalf("%s remains after retire: %v", gone, err)
+	for _, kept := range []string{CacheDirFor(f.root, "vA"), ConfigDirFor(f.root, "vA"), StateDirFor(f.root, "vA")} {
+		if _, err := os.Lstat(kept); err != nil {
+			t.Fatalf("%s changed after retire: %v", kept, err)
 		}
 	}
 	if ready, err := probeBF16(ctx, f.root, ConfigDirFor(f.root, "vB"), f.b.Config, f.pins); err != nil || !ready {
@@ -434,12 +432,7 @@ func TestPackageRetireRemovesOnlyTheVersionsFolders(t *testing.T) {
 	if err := server.VerifyBackendDir(f.sd.manifest.Dir(CacheDirFor(f.root, "vB")), f.sd.manifest); err != nil {
 		t.Fatalf("retire touched the bound version's backend: %v", err)
 	}
-	if err := RetirePackage(ctx, f.root, "vA"); err != nil {
-		t.Fatalf("retiring a retired version again: %v", err)
-	}
-	if err := RetirePackage(ctx, f.root, "vZ"); !errors.Is(err, ErrPackageRefused) {
-		t.Fatalf("an unknown version was retired: %v", err)
-	}
+
 }
 
 // A root from before per-version folders verifies incomplete; the

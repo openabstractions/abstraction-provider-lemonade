@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	goruntime "runtime"
 	"sort"
 	"testing"
 
@@ -141,7 +142,17 @@ func TestReplacePublisherOnlyB10825TreeWithBothArchives(t *testing.T) {
 	if err := stageBackend(context.Background(), next, cache, archive, nil, false); !errors.Is(err, ErrSelection) {
 		t.Fatalf("unrequested replacement: %v", err)
 	}
-	if err := stageBackend(context.Background(), next, cache, archive, nil, true); err != nil {
+	err := stageBackend(context.Background(), next, cache, archive, nil, true)
+	if goruntime.GOOS != "windows" {
+		if !errors.Is(err, ErrSelection) {
+			t.Fatalf("the previous Unix tree was accepted for replacement: %v", err)
+		}
+		if err := server.VerifyBackendDir(a.manifest.Dir(cache), a.manifest); err != nil {
+			t.Fatalf("the previous Unix tree was changed: %v", err)
+		}
+		return
+	}
+	if err != nil {
 		t.Fatal(err)
 	}
 	if err := server.VerifyBackendDir(next.manifest.Dir(cache), next.manifest); err != nil {

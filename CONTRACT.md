@@ -17,10 +17,7 @@ Binds: [inference.thrift](https://github.com/openabstractions/abstraction-infere
 
 The conventions every OA contract carries are stated once in [CONVENTIONS.md](https://github.com/openabstractions/abstractions/blob/main/idl/CONVENTIONS.md); a rule here that applies one cites its `CONV-` id.
 
-The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD",
-"SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this
-document are to be interpreted as described in BCP 14 [RFC2119] [RFC8174]
-when, and only when, they appear in all capitals, as shown here.
+Key words follow idl/CONVENTIONS.md.
 
 The rule ids below, such as `LEMONADE-A1`, are what tests and refusals
 cite. A retired id is never reused; [HISTORY.md](HISTORY.md) keeps it with
@@ -91,8 +88,9 @@ files; the llama.cpp b10825 backend holds the 24 files its review keeps, and
 check`, `package activate`, `package retire`, `model add`, `configure` and
 `engine unlock` are Setup's, and the provider calls none of them itself.
 `package activate` writes the selection last under the setup lock. `package
-retire` refuses the selected version and exits 3 while a launch holds it. A
-refusal of a package verb exits 2; any other failure exits 1. Model files
+retire` refuses before opening Setup state under the retired engine files
+ruling (2026-12-01), section 2 item 1. A definitive refusal exits 2. The command
+keeps exit 3 for the held classification and uses exit 1 for other failures. Model files
 move into the provider's state by rename from a download on the models
 folder's volume, and OA never copies a model for the engine.
 
@@ -115,13 +113,14 @@ inside the same tree.
 
 **[LEMONADE-L2] The environment is built from nothing.** The tree MUST
 start with `SystemRoot`, `windir`, `SystemDrive`, `PATH` of the Windows
-system folders, `TEMP` and `TMP` at `engine-temp`, and two random 256-bit
-keys per launch as `LEMONADE_API_KEY` and `LEMONADE_ADMIN_API_KEY`. Trusted
-provider bootstrap MAY add the single exact selected OA resolver as
-`ABSTRACTION_RUNTIME_ENDPOINT`. Empty installed selection omits it. Launch and
-chat/audio saved-environment validation MUST require that exact configured
-value and refuse missing, mismatched or duplicate routing. Runtime endpoint selection
-retains native runtime program/account authentication. The
+system folders, `TEMP`, `TMP`, and `USERPROFILE` at the launch's private
+`engine-temp`, and two random 256-bit keys per launch as `LEMONADE_API_KEY`
+and `LEMONADE_ADMIN_API_KEY`. Trusted provider bootstrap MAY add the single
+exact selected OA resolver as `ABSTRACTION_RUNTIME_ENDPOINT`. Empty installed
+selection omits it. Launch and chat/audio saved-environment validation MUST
+require the launched private temp path and the exact configured resolver
+when present. Missing, mismatched or duplicate values are refused. Runtime
+endpoint selection retains native runtime program/account authentication. The
 forbidden names (`GGML_*`, `MTMD_*`, `LLAMA_*`, `HF_*`, other `LEMONADE_*`,
 `WHISPER_*`, `OVERRIDE_VITISAI_*`, `KMP_*`, `PIPER_*`, `ESPEAK*`, `ORT_*`,
 `SSL_CERT_*` and every proxy name) are refused even if the allowlist names
@@ -271,13 +270,18 @@ own: a local process that learns a loopback port can submit work to them
 directly, past the provider's checks (packaging/README.md, "Stated
 exposure"). The provider's keys protect Lemonade's routes alone. The
 declaration's name says image although the provider also serves
-transcription and speech; renaming it is TODO D7. Modelhost and this
-provider each pin the same sd-server and llama-server builds (TODO D7).
+transcription and speech. Modelhost and this
+provider each pin the same sd-server and llama-server builds.
 
 The card lease asks for `server.AdmissionEstimate`, about 16.8 GiB of
 pinned file sizes, which is below FLUX.2 [klein]'s measured need with
 sd.cpp's compute buffers at 1024×1024 (TODO D1a). An image request running
-at a GPU reset is not quarantined (TODO D1b). A bound lease credits only
-the bound process, so the resource service counts this provider's lease
-twice while its engines run; the fix is the resource service's (TODO, "A
-bound lease credits only the bound process").
+at a GPU reset is not quarantined (TODO D1b). The resource service credits
+a bound lease with the bound process and its direct children inside that
+process's own folder (resource CONTRACT.md RES-L2). This provider's engines
+run from folders under its cache, so the card may be charged for their
+memory beside its lease while they run. This is unverified:
+`go/server/resource_table_windows_test.go`
+(`TestLiveEnginesOccupyTheirCardLease`) reads the resource table with the
+engines running and decides it. It needs the provider's test install and
+skips without it.

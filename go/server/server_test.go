@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -42,7 +43,7 @@ func fakeConfig(t *testing.T, mode string) Config {
 	dir := t.TempDir()
 	return Config{
 		Program: os.Args[0], CacheDir: filepath.Join(dir, "cache"), ConfigDir: filepath.Join(dir, "config"),
-		Port: freePort(t), Models: []string{"user.ApprovedKlein"}, Ready: 3 * time.Second,
+		Port: freePort(t), Models: []string{"user.ApprovedKlein"}, Ready: fixtureReady(t),
 		helperArgs: []string{"-test.run=^TestLemonadeHelperProcess$", "--", mode},
 		folderACL:  openACL{},
 	}
@@ -379,6 +380,15 @@ func TestLemonadeHelperProcess(t *testing.T) {
 		mux.ServeHTTP(w, r)
 	})
 	http.HandleFunc("/api/v1/health", func(w http.ResponseWriter, r *http.Request) {
+		if mode == "helper-ready-gated" {
+			if err := os.WriteFile(filepath.Join(evidence, "health-entered"), []byte("yes"), 0600); err != nil {
+				http.Error(w, "fixture health entry unavailable", http.StatusServiceUnavailable)
+				return
+			}
+			if err := waitForLemonadeFixture(r.Context(), filepath.Join(evidence, "health-released"), nil); err != nil {
+				return
+			}
+		}
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = fmt.Fprint(w, `{"status":"ok"}`)
 	})
@@ -694,6 +704,7 @@ func TestLockedConfigMismatchRefusesLaunch(t *testing.T) {
 // The child process itself sees only the allow-listed names, whatever the
 // provider inherited.
 func TestChildProcessSeesOnlyTheAllowList(t *testing.T) {
+	t.Setenv("USERPROFILE", filepath.Join(t.TempDir(), "ordinary-profile"))
 	for _, name := range []string{"HF_TOKEN", "LEMONADE_SDCPP_VULKAN_BIN", "LLAMA_ARG_HOST", "HTTPS_PROXY", "OPENAI_API_KEY"} {
 		t.Setenv(name, "inherited")
 	}
@@ -710,14 +721,12 @@ func TestChildProcessSeesOnlyTheAllowList(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, item := range strings.Split(string(seen), "\n") {
-		name, _, _ := strings.Cut(item, "=")
-		if !childEnvironmentNames[strings.ToUpper(name)] {
-			t.Fatalf("child inherited %s", name)
-		}
-		if strings.EqualFold(name, "TEMP") && !strings.HasSuffix(item, filepath.Join(filepath.Dir(cfg.CacheDir), "engine-temp")) {
-			t.Fatalf("child TEMP outside the private folder: %s", item)
-		}
+	childEnv := strings.Split(string(seen), "\n")
+	if err := validateEnvironment(childEnv, evidenceDir(cfg), ""); err != nil {
+		t.Fatalf("child environment differed from its private launch plan: %v", err)
+	}
+	if !slices.Contains(childEnv, "TEMP="+evidenceDir(cfg)) {
+		t.Fatal("child TEMP outside the private folder")
 	}
 }
 
@@ -915,16 +924,98 @@ func TestCloseCancelsBlockedStart(t *testing.T) {
 	}
 }
 
+func waitForLemonadeFixture(ctx context.Context, path string, start <-chan error) error {
+	ticker := time.NewTicker(10 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		info, err := os.Stat(path)
+		if err == nil {
+			if !info.Mode().IsRegular() {
+				return fmt.Errorf("unexpected fixture signal at %s", path)
+			}
+			return nil
+		}
+		if !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case err := <-start:
+			return fmt.Errorf("start ended before fixture signal: %v", err)
+		case <-ticker.C:
+		}
+	}
+}
+
+func canceledImageCaller(t *testing.T) (context.Context, time.Duration) {
+	t.Helper()
+	budget := fixtureReady(t)
+	ctx, cancel := context.WithTimeout(t.Context(), budget)
+	t.Cleanup(cancel)
+	return ctx, budget
+}
+
 func TestCanceledImageStopsOwnedTree(t *testing.T) {
-	cfg := fakeConfig(t, "helper-ready")
+	for _, gated := range []bool{false, true} {
+		name := "ready"
+		if gated {
+			name = "held-health"
+		}
+		t.Run(name, func(t *testing.T) { canceledImageStopsOwnedTree(t, gated) })
+	}
+}
+
+func canceledImageStopsOwnedTree(t *testing.T, gated bool) {
+	t.Helper()
+	caller, budget := canceledImageCaller(t)
+	mode := "helper-ready"
+	if gated {
+		mode = "helper-ready-gated"
+	}
+	cfg := fakeConfig(t, mode)
+	// The fixed fixture budget this test once had.
+	const legacyReady = 3 * time.Second
+	cfg.Ready = budget
 	s, err := New(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Start(context.Background()); err != nil {
+	t.Cleanup(func() {
+		if err := s.Close(); err != nil {
+			t.Error("owned fixture tree did not close", err)
+		}
+	})
+	if gated {
+		started := make(chan error, 1)
+		go func() { started <- s.Start(caller) }()
+		if err := waitForLemonadeFixture(caller, filepath.Join(evidenceDir(cfg), "health-entered"), started); err != nil {
+			t.Fatal("controlled health entry unavailable", err)
+		}
+		// Release a real health response after the former fixture budget ends.
+		// This reference context supplies the causal oracle.
+		reference, stop := context.WithTimeout(caller, legacyReady)
+		<-reference.Done()
+		stop()
+		if caller.Err() != nil {
+			t.Fatal("test caller ended before controlled health release", caller.Err())
+		}
+		if err := os.WriteFile(filepath.Join(evidenceDir(cfg), "health-released"), []byte("yes"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		select {
+		case err := <-started:
+			if err != nil {
+				t.Fatal("start after controlled health release", err)
+			}
+		case <-caller.Done():
+			t.Fatal("test caller ended during controlled start", caller.Err())
+		}
+	} else if err := s.Start(caller); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, s.Base()+"/api/v1/images/generations", strings.NewReader(`{"model":"user.ApprovedKlein","prompt":"test"}`))
 	if err != nil {
 		t.Fatal(err)
@@ -952,5 +1043,29 @@ func TestCanceledImageStopsOwnedTree(t *testing.T) {
 	}
 	if s.proc != nil {
 		t.Fatal("canceled generation left owned tree running")
+	}
+	t.Log("canceled generation stopped its owned tree")
+}
+
+// TestCloseContextEndsOnTheCallersDeadline: a caller whose deadline has
+// passed gets the forced stop at once and no fixed wait.
+func TestCloseContextEndsOnTheCallersDeadline(t *testing.T) {
+	cfg := fakeConfig(t, "helper-slow-shutdown")
+	s, err := New(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Start(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	s.mu.Lock()
+	exited := s.exited
+	s.mu.Unlock()
+	s.closeContext(ctx)
+	<-exited // the forced stop ends the tree; the exit event confirms it
+	if err := s.Close(); err != nil {
+		t.Fatalf("the tree outlived a forced stop: %v", err)
 	}
 }

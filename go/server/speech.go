@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"path"
@@ -88,27 +89,6 @@ type SpeechModel struct {
 	Folder   string // models--<owner>--<repo>
 	Revision string
 	Files    []ManifestFile
-}
-
-// WhisperLargeV3TurboModel is ggerganov/whisper.cpp's ggml-large-v3-turbo.bin
-// at revision 5359861c, the only model the whisper.cpp review approves. Its
-// legacy ggml format is admitted by this exact path and digest, never by the
-// .bin extension, which PyTorch pickles also use.
-var WhisperLargeV3TurboModel = SpeechModel{
-	Name: whispercpp.LargeV3Turbo, Folder: "models--ggerganov--whisper.cpp", Revision: "5359861c739e955e79d9a303bcbc70fb988958b1",
-	Files: []ManifestFile{{"ggml-large-v3-turbo.bin", 1624555275, "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69"}},
-}
-
-// KokoroV1Model is mikkoph/kokoro-onnx at revision abf6e2a1, the only model
-// the Kokoros review approves. index.json steers the paths Lemonade passes to
-// koko, so its bytes are pinned with the weights and voices.
-var KokoroV1Model = SpeechModel{
-	Name: kokoro.KokoroV1, Folder: "models--mikkoph--kokoro-onnx", Revision: "abf6e2a176872a599e992bd9cf38b370d0eea9e3",
-	Files: []ManifestFile{
-		{"index.json", 96, "c2fb8a8173680fed91dba2b15d835e5b90630ded75953f40d23f9cefe76ceb75"},
-		{"kokoro-v1.0.onnx", 325532387, "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5"},
-		{"voices-v1.0.bin", 28214398, "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"},
-	},
 }
 
 func (m SpeechModel) valid() bool {
@@ -309,7 +289,7 @@ func (s *Server) audioReadyLocked(route string) error {
 	if err := checkBackendArgs(lockedConfigFor(s.launched.ModelsDir, s.launched.WhisperBackend.Variant)); err != nil {
 		return audioRefusal("arguments", err, "%v", err)
 	}
-	if err := validateEnvironment(s.launchEnv, s.launched.RuntimeEndpoint); err != nil {
+	if err := validateEnvironment(s.launchEnv, s.launched.TempDir, s.launched.RuntimeEndpoint); err != nil {
 		return audioRefusal("environment", err, "%v", err)
 	}
 	if route == SpeechRoute && time.Now().Before(s.speechRetry) {
@@ -411,7 +391,7 @@ func (s *Server) BindActivity(active func(except string) bool) {
 // progress, idle is positive and a request reached or left the tree within
 // it, a request holds the slot, or a declared model other than except has
 // admitted or running work. wait is how long the caller waits before asking
-// again; zero means the launch is gone or was stopped.
+// again. Zero ends this idle check, even when the stop failed.
 func (s *Server) stopIfIdle(proc *supervision.Process, except string, idle time.Duration) (stopped bool, wait time.Duration, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -426,7 +406,8 @@ func (s *Server) stopIfIdle(proc *supervision.Process, except string, idle time.
 	if len(s.requests) != 0 || s.active != nil && s.active(except) {
 		return false, idle, nil
 	}
-	return true, 0, s.stopLocked()
+	err = s.stopLocked(context.Background())
+	return s.proc != proc, 0, err
 }
 
 // SpeechFailed records that the speech engine stopped during a request
@@ -481,8 +462,10 @@ func (s *Server) armIdleStop() {
 	s.mu.Unlock()
 	var check func()
 	check = func() {
-		//unchecked: an idle stop that fails leaves the record held; the next Start reports it
-		_, wait, _ := s.stopIfIdle(proc, "", idle)
+		_, wait, err := s.stopIfIdle(proc, "", idle)
+		if err != nil {
+			slog.Warn("lemonade idle stop", "pid", proc.PID(), "error", err)
+		}
 		if s.idleChecked != nil {
 			s.idleChecked()
 		}

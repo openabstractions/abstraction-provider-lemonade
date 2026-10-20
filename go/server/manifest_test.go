@@ -151,6 +151,35 @@ func TestBackendTreeAdmitsOnlyReviewedFolders(t *testing.T) {
 	}
 }
 
+func TestBackendTreeIgnoresInactiveInstallNames(t *testing.T) {
+	cache := t.TempDir()
+	sd, live := writeBackendFixture(t, cache, "sd-cpp", "vulkan", map[string]string{"sd-server.exe": "sd"}, nil)
+	llama := BackendManifest{Family: "llamacpp", Variant: "vulkan", Version: "b1", Files: []ManifestFile{{"llama-server.exe", 1, strings.Repeat("0", 64)}}}
+	parent := filepath.Dir(live)
+	for _, name := range []string{".vulkan-stage-821", "vulkan.previous", "vulkan.partial",
+		"vulkan.kept-" + strings.Repeat("0", 32), "vulkan.partial-" + strings.Repeat("a", 32)} {
+		if err := os.Mkdir(filepath.Join(parent, name), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	temporaryArchive := filepath.Join(parent, ".vulkan-archive-123")
+	if err := os.WriteFile(temporaryArchive, []byte("older archive"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckBackendTree(cache, sd, llama, true); err != nil {
+		t.Fatalf("inactive install entries blocked the exact live tree: %v", err)
+	}
+	if err := os.Rename(live, filepath.Join(parent, "vulkan.kept-"+strings.Repeat("b", 32))); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckBackendTree(cache, sd, llama, true); !errors.Is(err, ErrBackendManifest) {
+		t.Fatalf("an inactive copy counted as the live backend: %v", err)
+	}
+	if data, err := os.ReadFile(temporaryArchive); err != nil || string(data) != "older archive" {
+		t.Fatalf("looking up the exact backend changed an inactive archive: %q, %v", data, err)
+	}
+}
+
 func TestLlamaBackendFolderMustMatchWhenPresent(t *testing.T) {
 	cache := t.TempDir()
 	sd, _ := writeBackendFixture(t, cache, "sd-cpp", "vulkan", map[string]string{"sd-server.exe": "sd"}, nil)

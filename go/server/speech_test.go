@@ -22,6 +22,21 @@ import (
 	"github.com/openabstractions/abstraction-provider-kit/go/whispercpp"
 )
 
+func TestIdleStopRetainsUnconfirmedExitCause(t *testing.T) {
+	proc := &supervision.Process{}
+	exited := make(chan struct{})
+	close(exited)
+	cause := errors.New("fixture descendants remain")
+	s := &Server{proc: proc, exited: exited, waitErr: cause}
+	if stopped, wait, err := s.stopIfIdle(proc, "", 0); stopped || wait != 0 || !errors.Is(err, cause) || s.proc != proc {
+		t.Fatal("uncertain idle stop lost its cause or custody", stopped, wait, err)
+	}
+	confirmed := &Server{proc: proc, exited: exited}
+	if stopped, wait, err := confirmed.stopIfIdle(proc, "", 0); !stopped || wait != 0 || err != nil || confirmed.proc != nil {
+		t.Fatal("confirmed idle stop did not clear the launch", stopped, wait, err)
+	}
+}
+
 // Kokoros condition 1 and whisper.cpp condition 1: the manifests are the
 // reviews' own. The Kokoros lines hash to the review's manifest digest; the
 // whisper.cpp folders keep the server and its libraries and exclude SDL2.dll
@@ -126,7 +141,7 @@ func TestForbiddenEnvironmentCoversTheSpeechEngines(t *testing.T) {
 		if !forbiddenEnvironment(name) {
 			t.Errorf("%s admitted", name)
 		}
-		if err := validateEnvironment([]string{name + "=x"}, ""); !errors.Is(err, ErrForbiddenEnvironment) {
+		if err := validateEnvironment([]string{name + "=x"}, "", ""); !errors.Is(err, ErrForbiddenEnvironment) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
@@ -275,12 +290,13 @@ func TestCheckAudioBody(t *testing.T) {
 func TestAudioReadiness(t *testing.T) {
 	windowsLaunch(t)
 	models := filepath.Join(t.TempDir(), "models")
-	env, err := childEnvironment(`C:\Windows`, filepath.Join(t.TempDir(), "temp"), launchKeys{api: strings.Repeat("a", 64), admin: strings.Repeat("b", 64)}, "")
+	temp := filepath.Join(t.TempDir(), "temp")
+	env, err := childEnvironment(`C:\Windows`, temp, launchKeys{api: strings.Repeat("a", 64), admin: strings.Repeat("b", 64)}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	ready := func() *Server {
-		launched := Config{ModelsDir: models, WhisperBackend: WhisperCppVulkan, KokoroBackend: KokorosB17, LockedConfig: LockedConfig}
+		launched := Config{ModelsDir: models, TempDir: temp, WhisperBackend: WhisperCppVulkan, KokoroBackend: KokorosB17, LockedConfig: LockedConfig}
 		return &Server{launched: launched, launchEnv: env, packageHeld: true,
 			speechHeld: map[string]bool{"whisper-backend": true, "whisper-model": true, "kokoro-backend": true, "kokoro-model": true}}
 	}
@@ -292,6 +308,7 @@ func TestAudioReadiness(t *testing.T) {
 	selected := ready()
 	selected.launched.RuntimeEndpoint = "private-selected"
 	selected.cfg.RuntimeEndpoint = "later-config"
+	selected.cfg.TempDir = filepath.Join(temp, "later")
 	selected.launchEnv = append(slices.Clone(env), "ABSTRACTION_RUNTIME_ENDPOINT=private-selected")
 	if err := selected.audioReadyLocked(SpeechRoute); err != nil {
 		t.Fatal(err)

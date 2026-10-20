@@ -20,13 +20,29 @@ import (
 	"time"
 )
 
+// liveBF16 is one started Lemonade launch with the approved BF16 picture
+// model staged and recognized, and post, which sends one JSON request to it.
+type liveBF16 struct {
+	s         *Server
+	ctx       context.Context
+	state     string
+	model     string
+	backend   string
+	startedAt time.Time
+	post      func(path, payload string) string
+}
+
+// startLiveBF16 starts Lemonade from the explicit opt-in inputs and skips the
+// test when any is absent. The launch stops at the test's cleanup.
+//
 // This opt-in acceptance uses existing approved weights and a separate cache.
 // The locked config is offline with executable fetching off, so the reviewed
 // sd.cpp Vulkan backend must already be staged in <state>/cache (setup's
 // StageApprovedVulkanBackend does that). The test installs it as setup's
 // InstallFiles does, which leaves the backend folder read-only; enginefiles'
 // Unlock opens it again.
-func TestLiveApprovedBF16(t *testing.T) {
+func startLiveBF16(t *testing.T) *liveBF16 {
+	t.Helper()
 	program := os.Getenv("OA_LEMONADE_TEST_BINARY")
 	state := os.Getenv("OA_LEMONADE_TEST_STATE")
 	main := os.Getenv("OA_LEMONADE_BF16_MAIN")
@@ -34,7 +50,7 @@ func TestLiveApprovedBF16(t *testing.T) {
 	vae := os.Getenv("OA_LEMONADE_BF16_VAE")
 	const backend = "vulkan"
 	if program == "" || state == "" || main == "" || encoder == "" || vae == "" {
-		t.Skip("explicit binary, private state with the staged Vulkan backend and three approved weights required")
+		t.Skip("no Lemonade test install: set OA_LEMONADE_TEST_BINARY, OA_LEMONADE_TEST_STATE (with the staged Vulkan backend) and OA_LEMONADE_BF16_MAIN, OA_LEMONADE_BF16_ENCODER and OA_LEMONADE_BF16_VAE")
 	}
 	const revision = "5f526678002e43af5551dadb73ce2e8c91b43afe"
 	const model = "user.LocalApprovedKlein"
@@ -94,7 +110,10 @@ func TestLiveApprovedBF16(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer logFile.Close()
+	t.Cleanup(func() {
+		//unchecked: the log is diagnostic and the launch has stopped writing it
+		logFile.Close()
+	})
 	s, err := New(Config{Program: program, CacheDir: filepath.Join(state, "cache"), ConfigDir: configDir,
 		ModelsDir: filepath.Join(state, "models"), RequireVulkanBackend: true,
 		Port: freePort(t), Models: []string{model}, Ready: time.Minute, Output: logFile})
@@ -102,7 +121,7 @@ func TestLiveApprovedBF16(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-	defer cancel()
+	t.Cleanup(cancel)
 	// Setup's install step: the staged backend gets the read-only folder ACL
 	// and its metadata record (INF-F3); every launch checks both.
 	trees, err := backendTrees(s.cfg.CacheDir, SDCppVulkan, LlamaCppVulkanB10825, true, s.cfg.StateDir)
@@ -176,6 +195,12 @@ func TestLiveApprovedBF16(t *testing.T) {
 		}
 		return string(body)
 	}
+	return &liveBF16{s: s, ctx: ctx, state: state, model: model, backend: backend, startedAt: startedAt, post: post}
+}
+
+func TestLiveApprovedBF16(t *testing.T) {
+	live := startLiveBF16(t)
+	ctx, s, post, model, backend, state, startedAt := live.ctx, live.s, live.post, live.model, live.backend, live.state, live.startedAt
 	loadAt := time.Now()
 	load := post("/api/v1/load", fmt.Sprintf(`{"model_name":%q,"sdcpp_backend":%q,"steps":4,"width":512,"height":512}`, model, backend))
 	t.Logf("model load elapsed: %s; response: %s", time.Since(loadAt), load)

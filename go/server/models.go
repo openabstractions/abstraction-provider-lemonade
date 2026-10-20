@@ -183,47 +183,27 @@ type ImageModel struct {
 
 const apacheLicenseURL = "https://www.apache.org/licenses/LICENSE-2.0"
 
-// ImageModels is every picture model this provider build declares. The first
-// entry is the starter model Setup stages today. Pins were read on 2026-10-01
-// from the Hugging Face API (each file's LFS oid and size at the named
-// revision); the files and presets are those of the same model names in
-// Lemonade 2026.39.1's resources/server_models.json, except that Klein's main
-// weights come from the Comfy-Org repository. Lemonade's per-model sdcpp_args
-// for Qwen-Image-2512 become that preset's reviewed EngineFlags. The registry
-// key of each model is its ID without the "user." prefix.
-var ImageModels = []ImageModel{
+// imageModelRuntime holds the model cards and runtime presets for the
+// picture rows in models.json. The first entry is Setup's starter. Preserve
+// Lemonade 2026.39.1's defaults and the reviewed Qwen-Image engine flags.
+var imageModelRuntime = []ImageModel{
 	{
-		ID: "user.LocalApprovedKlein", Title: "FLUX.2 [klein] 4B", Source: "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B",
-		Files: []ModelFile{
-			{Role: "main", Repository: "Comfy-Org/vae-text-encorder-for-flux-klein-4b", Revision: "5f526678002e43af5551dadb73ce2e8c91b43afe", Path: "split_files/diffusion_models/flux-2-klein-4b.safetensors", Bytes: 7751105712, SHA256: "ec3d4e733a771f61c052fb4856c48b336c55eaf2c65487c2a1faeb9bbda7a343"},
-			{Role: "text_encoder", Repository: "Comfy-Org/vae-text-encorder-for-flux-klein-4b", Revision: "5f526678002e43af5551dadb73ce2e8c91b43afe", Path: "split_files/text_encoders/qwen_3_4b.safetensors", Bytes: 8044982048, SHA256: "6c671498573ac2f7a5501502ccce8d2b08ea6ca2f661c458e708f36b36edfc5a"},
-			{Role: "vae", Repository: "Comfy-Org/vae-text-encorder-for-flux-klein-4b", Revision: "5f526678002e43af5551dadb73ce2e8c91b43afe", Path: "split_files/vae/flux2-vae.safetensors", Bytes: 336211292, SHA256: "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3"},
-		},
+		ID: "user.LocalApprovedKlein", Source: "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B",
 		Preset: ImagePreset{Steps: 4, CFGScale: 1, Width: 512, Height: 512},
-		License: ModelLicense{Name: "Apache-2.0", URL: apacheLicenseURL,
+		License: ModelLicense{URL: apacheLicenseURL,
 			Text: "Black Forest Labs publishes FLUX.2 [klein] 4B and the FLUX.2 autoencoder, and Qwen the Qwen3-4B text encoder, each under the Apache License 2.0; Comfy-Org repackages the three files. The licence permits commercial use, changes and redistribution with the licence and notices kept."},
 		Edit: true,
 	},
 	{
-		ID: "user.Z-Image-Turbo", Title: "Z-Image-Turbo", Source: "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo",
-		Files: []ModelFile{
-			{Role: "main", Repository: "Comfy-Org/z_image_turbo", Revision: "6fc90a3b1b653e935a0d175e260736de25b84df5", Path: "split_files/diffusion_models/z_image_turbo_bf16.safetensors", Bytes: 12309866400, SHA256: "2407613050b809ffdff18a4ac99af83ea6b95443ecebdf80e064a79c825574a6"},
-			{Role: "text_encoder", Repository: "Comfy-Org/z_image_turbo", Revision: "6fc90a3b1b653e935a0d175e260736de25b84df5", Path: "split_files/text_encoders/qwen_3_4b.safetensors", Bytes: 8044982048, SHA256: "6c671498573ac2f7a5501502ccce8d2b08ea6ca2f661c458e708f36b36edfc5a"},
-			{Role: "vae", Repository: "Comfy-Org/z_image_turbo", Revision: "6fc90a3b1b653e935a0d175e260736de25b84df5", Path: "split_files/vae/ae.safetensors", Bytes: 335304388, SHA256: "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38"},
-		},
+		ID: "user.Z-Image-Turbo", Source: "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo",
 		Preset: ImagePreset{Steps: 9, CFGScale: 1, Width: 1024, Height: 1024},
-		License: ModelLicense{Name: "Apache-2.0", URL: apacheLicenseURL,
+		License: ModelLicense{URL: apacheLicenseURL,
 			Text: "Tongyi-MAI publishes Z-Image-Turbo, Black Forest Labs the FLUX.1 autoencoder and Qwen the Qwen3-4B text encoder, each under the Apache License 2.0; Comfy-Org repackages the three files. The licence permits commercial use, changes and redistribution with the licence and notices kept."},
 	},
 	{
-		ID: "user.Qwen-Image-2512", Title: "Qwen-Image-2512", Source: "https://huggingface.co/Qwen/Qwen-Image-2512",
-		Files: []ModelFile{
-			{Role: "main", Repository: "unsloth/Qwen-Image-2512-GGUF", Revision: "1626d7531f84b4d2ea1cd6d2e69f41ec027dd354", Path: "qwen-image-2512-Q5_0.gguf", Bytes: 14400813600, SHA256: "c077d5a3f867b6441235d071d76912ce6575db9832651e8b1769e8329d33d798"},
-			{Role: "text_encoder", Repository: "unsloth/Qwen2.5-VL-7B-Instruct-GGUF", Revision: "68bb8bc4b7df5289c143aaec0ab477a7d4051aab", Path: "Qwen2.5-VL-7B-Instruct-UD-Q4_K_XL.gguf", Bytes: 4785159040, SHA256: "8edd10e3ae170ab8b8d114e70763ff63a220f16deec9a56acf9330034efc0bb5"},
-			{Role: "vae", Repository: "Comfy-Org/Qwen-Image_ComfyUI", Revision: "1f12b17be14c89b026c51a91d67c32f84bb047bc", Path: "split_files/vae/qwen_image_vae.safetensors", Bytes: 253806246, SHA256: "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f"},
-		},
+		ID: "user.Qwen-Image-2512", Source: "https://huggingface.co/Qwen/Qwen-Image-2512",
 		Preset: ImagePreset{Steps: 20, CFGScale: 2.5, Width: 512, Height: 512, Sampler: "euler", FlowShift: 3, EngineFlags: "--diffusion-fa --offload-to-cpu"},
-		License: ModelLicense{Name: "Apache-2.0", URL: apacheLicenseURL,
+		License: ModelLicense{URL: apacheLicenseURL,
 			Text: "Qwen publishes Qwen-Image-2512, its autoencoder and the Qwen2.5-VL-7B-Instruct text encoder under the Apache License 2.0; Unsloth quantises the model and the encoder to GGUF, and Comfy-Org repackages the autoencoder. The licence permits commercial use, changes and redistribution with the licence and notices kept."},
 	},
 }

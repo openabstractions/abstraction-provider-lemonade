@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/openabstractions/abstraction-facade/go/programfiles"
@@ -202,8 +203,8 @@ type backendTree struct {
 // returns the tree of each backend folder present. The image backend folder
 // must be present when requireSD is set. A llama.cpp folder and each speech
 // backend folder (whisper.cpp, Kokoros) are optional. Any other recipe
-// folder, variant (whispercpp/npu among them), staging residue or file is
-// refused.
+// folder or variant (whispercpp/npu among them) is refused. Inactive
+// install names alongside the exact live variant never enter a tree.
 func backendTrees(cacheDir string, sd, llama BackendManifest, requireSD bool, stateDir string, speech ...BackendManifest) ([]backendTree, error) {
 	bin := filepath.Join(cacheDir, "bin")
 	entries, err := os.ReadDir(bin)
@@ -234,12 +235,15 @@ func backendTrees(cacheDir string, sd, llama BackendManifest, requireSD bool, st
 		if err != nil {
 			return nil, fmt.Errorf("%w: %s unreadable", ErrBackendManifest, m.Family)
 		}
+		live := false
 		for _, variant := range variants {
-			if variant.Name() != m.Variant {
+			if variant.Name() == m.Variant {
+				live = true
+			} else if !inactiveBackendName(m.Variant, variant.Name()) {
 				return nil, fmt.Errorf("%w: unreviewed backend entry: %s/%s", ErrBackendManifest, m.Family, variant.Name())
 			}
 		}
-		if len(variants) == 0 {
+		if !live {
 			continue
 		}
 		t, err := m.tree(m.Dir(cacheDir), stateDir)
@@ -255,6 +259,27 @@ func backendTrees(cacheDir string, sd, llama BackendManifest, requireSD bool, st
 		return nil, fmt.Errorf("%w: %s/%s missing", ErrBackendManifest, sd.Family, sd.Variant)
 	}
 	return trees, nil
+}
+
+// inactiveBackendName recognizes only the names used by current and earlier
+// installs. It grants no authority to open, move or remove an entry.
+func inactiveBackendName(variant, name string) bool {
+	if name == variant+".previous" || name == variant+".partial" {
+		return true
+	}
+	for _, infix := range []string{".kept-", ".partial-"} {
+		if suffix, matched := strings.CutPrefix(name, variant+infix); matched && len(suffix) == 32 && strings.ToLower(suffix) == suffix {
+			_, err := hex.DecodeString(suffix)
+			return err == nil
+		}
+	}
+	for _, infix := range []string{"-stage-", "-archive-"} {
+		if suffix, matched := strings.CutPrefix(name, "."+variant+infix); matched && len(suffix) <= 10 {
+			_, err := strconv.ParseUint(suffix, 10, 32)
+			return err == nil
+		}
+	}
+	return false
 }
 
 // CheckBackendTree admits only reviewed backends in Lemonade's `<cache>/bin`
